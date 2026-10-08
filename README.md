@@ -62,6 +62,22 @@ Or build manually:
 go build -o curds ./cmd/curds
 ```
 
+## Versioning
+
+Curds uses **CalVer** tags in the form `v0.YYYYMMDD.N`: the UTC release date
+followed by a zero-based same-day release number. For example,
+`v0.20261008.0` is the first release on October 8, 2026; another release that
+day would be `v0.20261008.1`. The `v0` prefix keeps the current Go module path
+compatible with Go's version rules.
+
+```bash
+go install github.com/gersham/curds/cmd/curds@v0.20261008.0
+curds -version
+```
+
+Earlier tags such as `v0.8.0` remain available. See the
+[changelog](CHANGELOG.md) and [release process](docs/releasing.md).
+
 ## First run
 
 ```bash

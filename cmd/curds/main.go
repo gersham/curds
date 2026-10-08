@@ -38,8 +38,9 @@ import (
 // providers pluggable (and `curds run` has newRunProvider).
 var newClient = curds.New
 
-// version is the curds release version, reported by the curds.start log event.
-const version = "0.8.0"
+// version is Go-compatible CalVer: 0.YYYYMMDD.N (UTC release date and
+// zero-based same-day release number). Keep the v0 prefix for this module path.
+const version = "0.20261008.0"
 
 // imageList accepts both repeated flags and comma-separated values.
 type imageList []string
@@ -1861,6 +1862,11 @@ ENVIRONMENT
   XAI_API_KEY                    fallback xAI token
   ELEVENLABS_API_KEY             fallback ElevenLabs key (direct TTS/music)
   XDG_CONFIG_HOME                respected for default config path
+
+VERSIONING
+  Releases use Go-compatible CalVer: v0.YYYYMMDD.N.
+  YYYYMMDD is the UTC release date; N starts at 0 and increments for another
+  release on the same date. Run curds -version to print the current version.
 `
 }
 

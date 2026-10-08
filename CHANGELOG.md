@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20261008.0
+
+- Switch to Go-compatible calendar versions: `v0.YYYYMMDD.N`, using the UTC
+  release date and a zero-based same-day release number.
+- Document the release process and retain existing version tags unchanged.
+- Keep the existing Go module/import path and `go install` compatibility.
+
 ## 0.8.0
 
 - Add OpenRouter image generation, reference edits, video generation, and

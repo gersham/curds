@@ -1,7 +1,10 @@
 # Curds CLI — full parameter reference
 
-Written from `curds --help` for version `0.7.0`; if the installed help text
+Written from `curds --help` for version `0.20261008.0`; if the installed help text
 differs, prefer the current `curds --help` output.
+
+Release tags use `v0.YYYYMMDD.N` (UTC date, then same-day revision starting
+at zero). Earlier `v0.x.y` tags remain valid historical releases.
 
 ## Output formats
 

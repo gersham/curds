@@ -252,6 +252,10 @@ See `docs/provider-routing.md` for the complete coverage matrix and limits.
 
 ## Build & test
 
+Release versions use Go-compatible CalVer: `v0.YYYYMMDD.N`, where the date is
+UTC and `N` starts at zero for each day. Keep the v0 module-compatible prefix;
+do not rename the module or retag old releases. See `docs/releasing.md`.
+
 ```bash
 go build -o curds ./cmd/curds
 go test ./...

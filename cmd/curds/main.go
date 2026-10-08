@@ -39,7 +39,7 @@ import (
 var newClient = curds.New
 
 // version is the curds release version, reported by the curds.start log event.
-const version = "0.7.0"
+const version = "0.8.0"
 
 // imageList accepts both repeated flags and comma-separated values.
 type imageList []string
@@ -186,39 +186,27 @@ func realMain(logger *logfmtLogger, start time.Time) error {
 	// (Replicate-hosted Seedance 2.5 by default) wins. Fall back to xAI's
 	// native grok-imagine-video only when that model needs a replicate token we
 	// don't have and an xai token is available.
-	if !flagWasSet("model") && opts.outputFormat == "mp4" && !flagWasSet("provider") {
+	if !flagWasSet("model") && opts.outputFormat == "mp4" && !flagWasSet("provider") && cfg.Provider == "" {
 		needsReplicate := true
 		if m, ok := cfg.Models[opts.modelKey]; ok && m.ReplicateName == "" {
 			needsReplicate = false
 		}
 		if needsReplicate && config.ResolveToken("replicate", cfg, dotenv, os.Getenv) == "" &&
+			config.ResolveToken("openrouter", cfg, dotenv, os.Getenv) == "" &&
 			config.ResolveToken("xai", cfg, dotenv, os.Getenv) != "" {
 			logger.info("video.model_fallback", "from", opts.modelKey, "to", curds.DefaultXaiVideoModel, "reason", "no replicate token")
 			opts.modelKey = curds.DefaultXaiVideoModel
 		}
 	}
 
-	// Resolve provider.
+	// An explicit flag or configured provider pins the route. Otherwise
+	// choose per model: native key, then Replicate, then OpenRouter.
 	if opts.provider == "" {
-		opts.provider = config.DetectProvider(cfg, dotenv, os.Getenv)
-	}
-	// If the user picked a model whose config entry binds to a single provider
-	// (e.g. seedance-2.5/seedance-2/remove-bg → replicate, grok-imagine-video →
-	// xai), force that provider. Without this, auto-detect could pick the wrong
-	// one and ResolveModel would pass the raw key through as if it belonged to
-	// it.
-	if !flagWasSet("provider") && opts.modelKey != "" {
-		if m, ok := cfg.Models[opts.modelKey]; ok {
-			switch {
-			case m.OpenAIName == "" && m.ReplicateName == "" && m.XaiName != "":
-				opts.provider = "xai"
-			case m.OpenAIName == "" && m.ReplicateName != "":
-				opts.provider = "replicate"
-			case m.ReplicateName == "" && m.XaiName == "" && m.OpenAIName != "":
-				// OpenAI-only models (gpt-image-2.5, tts-openai, tts-1-hd) must
-				// not be resolved against a replicate/xai provider that cannot
-				// run them.
-				opts.provider = "openai"
+		opts.provider = config.PreferredProvider(cfg, opts.modelKey, dotenv, os.Getenv)
+		if !flagWasSet("model") && opts.tokenFlag == "" &&
+			config.ResolveToken(opts.provider, cfg, dotenv, os.Getenv) == "" {
+			if detected := config.DetectProvider(cfg, dotenv, os.Getenv); detected != "" {
+				opts.provider = detected
 			}
 		}
 	}
@@ -226,11 +214,12 @@ func realMain(logger *logfmtLogger, start time.Time) error {
 	// When -model is omitted, the configured default must still be runnable on
 	// the resolved provider. config.default_model is an image key, so an
 	// auto-detected replicate or xai provider would otherwise be handed
-	// gpt-image-2.5 (OpenAI-only) and fail the pair check. Swap in that
+	// an image model unsupported by the selected provider and fail the pair check. Swap in that
 	// provider's table default instead; a compatible current value is kept so
 	// replicate + mp4 still uses the video default.
 	if !flagWasSet("model") && opts.provider != "" {
-		if picked := curds.SelectDefaultModel(opts.provider, opts.modelKey); picked != opts.modelKey {
+		resolved := config.ResolveModel(cfg, opts.modelKey, opts.provider)
+		if picked := curds.SelectDefaultModel(opts.provider, resolved); picked != resolved {
 			logger.info("model.fallback", "from", opts.modelKey, "to", picked,
 				"reason", "unsupported on provider "+opts.provider)
 			opts.modelKey = picked
@@ -256,6 +245,7 @@ func realMain(logger *logfmtLogger, start time.Time) error {
 	if opts.directModel != "" {
 		resolvedModel = opts.directModel
 	}
+
 	if err := curds.CheckProviderModel(opts.provider, resolvedModel); err != nil {
 		return &usageError{err: err}
 	}
@@ -278,6 +268,9 @@ func realMain(logger *logfmtLogger, start time.Time) error {
 		return &usageError{err: err}
 	}
 	applyModelOutputDefaults(opts, cfg, resolvedModel, logger)
+	if err := curds.CheckImageBackground(resolvedModel, opts.background, opts.outputFormat); err != nil {
+		return &usageError{err: err}
+	}
 
 	// Compute default output path if -output was not given.
 	if opts.outputPath == "" {
@@ -423,6 +416,7 @@ func runInteractive(start time.Time, logger *logfmtLogger, opts *cliOptions, cfg
 
 	tui.ClearScreen()
 
+	dotenv, _ := config.LoadDotEnv(".env")
 	provider := fallback(opts.provider, "openai")
 
 	if token == "" {
@@ -443,6 +437,10 @@ func runInteractive(start time.Time, logger *logfmtLogger, opts *cliOptions, cfg
 			switch provider {
 			case "openai":
 				cfg.Tokens.OpenAI = token
+			case "openrouter":
+				cfg.Tokens.OpenRouter = token
+			case "elevenlabs":
+				cfg.Tokens.ElevenLabs = token
 			case "replicate":
 				cfg.Tokens.Replicate = token
 			case "xai":
@@ -482,6 +480,7 @@ func runInteractive(start time.Time, logger *logfmtLogger, opts *cliOptions, cfg
 		OutputCompression: cfg.Output.Compression,
 		OpenAIToken:       cfg.Tokens.OpenAI,
 		ReplicateToken:    cfg.Tokens.Replicate,
+		OpenRouterToken:   cfg.Tokens.OpenRouter,
 		Quality:           cfg.Defaults.Quality,
 		AspectRatio:       cfg.Defaults.AspectRatio,
 		Background:        cfg.Defaults.Background,
@@ -489,6 +488,7 @@ func runInteractive(start time.Time, logger *logfmtLogger, opts *cliOptions, cfg
 		NumberOfImages:    cfg.Defaults.NumberOfImages,
 	}
 
+	settingsChanged := false
 	saveSettings := func(s tui.SettingsValues) error {
 		cfg.Provider = s.Provider
 		cfg.Output.Directory = s.OutputDirectory
@@ -496,6 +496,7 @@ func runInteractive(start time.Time, logger *logfmtLogger, opts *cliOptions, cfg
 		cfg.Output.Compression = s.OutputCompression
 		cfg.Tokens.OpenAI = s.OpenAIToken
 		cfg.Tokens.Replicate = s.ReplicateToken
+		cfg.Tokens.OpenRouter = s.OpenRouterToken
 		cfg.Defaults.Quality = s.Quality
 		cfg.Defaults.AspectRatio = s.AspectRatio
 		cfg.Defaults.Background = s.Background
@@ -513,13 +514,13 @@ func runInteractive(start time.Time, logger *logfmtLogger, opts *cliOptions, cfg
 		opts.background = s.Background
 		opts.moderation = s.Moderation
 
-		// Token used by the generate callback comes through req.Token, which
-		// the TUI rebuilds from settings.OpenAIToken / .ReplicateToken on
-		// each call — so updating cfg + opts is enough.
-		if err := cfg.Save(); err != nil {
+		// The generate callback resolves the selected provider token from the
+		// updated config for each call, preserving the same key precedence.
+		if err := cfg.SaveTokens(); err != nil {
 			logger.error("config.save_failed", "err", err.Error())
 			return err
 		}
+		settingsChanged = true
 		logger.info("config.saved", "path", cfg.Path)
 		return nil
 	}
@@ -528,6 +529,28 @@ func runInteractive(start time.Time, logger *logfmtLogger, opts *cliOptions, cfg
 		// Apply per-iteration overrides from the form.
 		opts.prompt = req.Prompt
 		opts.provider = req.Provider
+		if opts.provider == "" {
+			opts.provider = config.PreferredProvider(cfg, opts.modelKey, dotenv, os.Getenv)
+		}
+		resolvedModel = config.ResolveModel(cfg, opts.modelKey, opts.provider)
+		if opts.provider == curds.ProviderElevenLabs {
+			if err := selectElevenLabsRoute(opts, cfg, dotenv, logger); err != nil {
+				return tui.GenerateResult{Err: err}
+			}
+			if opts.directModel != "" {
+				resolvedModel = opts.directModel
+			}
+		}
+		callToken := ""
+		if req.Provider == provider && !settingsChanged {
+			callToken = req.Token
+		}
+		if cfgToken := config.ResolveToken(opts.provider, cfg, dotenv, os.Getenv); cfgToken != "" {
+			callToken = cfgToken
+		}
+		if opts.tokenFlag != "" {
+			callToken = opts.tokenFlag
+		}
 		opts.aspectRatio = req.AspectRatio
 		opts.quality = req.Quality
 		opts.numImages = req.NumImages
@@ -537,6 +560,8 @@ func runInteractive(start time.Time, logger *logfmtLogger, opts *cliOptions, cfg
 			// audio model keeps its own (mp3, or wav for a .wav -output).
 			opts.outputFormat = audioOutputFormat(opts.outputPath)
 		}
+
+		applyModelOutputDefaults(opts, cfg, resolvedModel, logger)
 
 		// Refresh output path each iteration so the timestamp is current.
 		var err error
@@ -555,7 +580,7 @@ func runInteractive(start time.Time, logger *logfmtLogger, opts *cliOptions, cfg
 
 		// Logs go through both the on-screen panel and the CLI logger so the
 		// terminal still shows curds.completed when the TUI exits.
-		libReq := buildLibRequest(opts, req.Token, resolvedModel, logsink)
+		libReq := buildLibRequest(opts, callToken, resolvedModel, logsink)
 
 		res, err := newClient().Generate(callCtx, libReq)
 		if err != nil {
@@ -738,18 +763,19 @@ func parseFlags() (*cliOptions, error) {
 	flag.CommandLine.Init("curds", flag.ContinueOnError)
 	flag.CommandLine.SetOutput(io.Discard)
 
-	flag.StringVar(&opts.provider, "provider", "", "Provider: openai, replicate, xai, elevenlabs (default: from config or auto-detect; -model tts-elevenlabs / music pick elevenlabs when its token resolves)")
+	flag.StringVar(&opts.provider, "provider", "", "Provider: openai, openrouter, replicate, xai, elevenlabs (default: from config or auto-detect; -model tts-elevenlabs / music pick elevenlabs when its token resolves)")
 	flag.StringVar(&opts.tokenFlag, "token", "", "Provider API token (overrides config/.env/env)")
 	flag.StringVar(&opts.modelKey, "model", "", "Model key from config (default: config.default_model, or config.default_video_model for mp4 output)")
 	flag.StringVar(&opts.prompt, "prompt", "", "Prompt text (reads stdin if omitted; otherwise launches TUI)")
 	flag.StringVar(&opts.outputPath, "output", "", "Output file path (default: <output.directory>/<ms>.<format>)")
 
 	flag.StringVar(&opts.aspectRatio, "aspect-ratio", "", "Aspect ratio override (default: config.defaults.aspect_ratio)")
+	flag.StringVar(&opts.size, "size", "", "Explicit image dimensions WxH (overrides -aspect-ratio; OpenAI rounds to its supported grid)")
 	flag.StringVar(&opts.outputFormat, "output-format", "", "Output format: webp, png, jpeg, mp4, mp3, wav")
 	flag.StringVar(&opts.quality, "quality", "", "Quality: low, medium, high, xhigh, max, auto")
 	flag.IntVar(&opts.numImages, "number-of-images", 0, "Number of images (1-10)")
 	flag.IntVar(&opts.outputCompression, "output-compression", -1, "Output compression 0-100 (openai webp/jpeg)")
-	flag.StringVar(&opts.background, "background", "", "Background: auto, opaque")
+	flag.StringVar(&opts.background, "background", "", "Background: auto, opaque, transparent (GPT Image 2.5 PNG/WebP)")
 	flag.StringVar(&opts.moderation, "moderation", "", "Moderation: auto, low")
 	flag.StringVar(&opts.user, "user", "", "End-user identifier (openai only)")
 	flag.StringVar(&opts.replicateBYOKey, "replicate-openai-api-key", "", "BYO OpenAI key for Replicate (replicate provider only)")
@@ -761,7 +787,7 @@ func parseFlags() (*cliOptions, error) {
 	flag.Var(&opts.referenceVideos, "reference-video", "Seedance reference video(s); repeat or comma-separate (2.5 up to 10, 2.0 up to 3)")
 	flag.Var(&opts.referenceAudios, "reference-audio", "Seedance reference audio(s); repeat or comma-separate (2.5 up to 10, 2.0 up to 3)")
 	flag.IntVar(&opts.videoDuration, "video-duration", 0, "Video duration in seconds: Grok/xai 1-15; Seedance 2.5 -1 or 4-30; Seedance 2.0 -1 or 4-15 (default: 5)")
-	flag.StringVar(&opts.imageResolution, "image-resolution", "", "Image resolution for models that size by target: flux-2-pro 0.5mp/1mp/2mp/4mp; nano-banana-2 1k/2k/4k")
+	flag.StringVar(&opts.imageResolution, "image-resolution", "", "Image resolution: flux-2-pro 0.5mp/1mp/2mp/4mp; flux-3 768sq/1k/1.5k/2k/4k; nano-banana-2/2.1 1k/2k/4k")
 	flag.StringVar(&opts.videoResolution, "video-resolution", "", "Video resolution: Kling 720p/1080p/4k (default: 1080p); MiniMax H3 768p/2k (default: 768p); Grok/xai 480p/720p; Seedance 2.5 480p/720p, Seedance 2.0 also 1080p (default: 720p)")
 	flag.BoolVar(&opts.noAudio, "no-audio", false, "Disable Seedance synchronized audio generation")
 	flag.BoolVar(&opts.stripAudio, "strip-audio", true, "Strip the audio track from generated videos via ffmpeg if installed (default: true)")
@@ -999,7 +1025,7 @@ DESCRIPTION
   (default for mp4; Seedance 2.0 for 1080p, Kling 3.0, MiniMax H3, Grok
   Imagine Video also selectable), music and sound effects with ElevenLabs
   Music (-model music), MiniMax Music 2.6 (-model music-vocal) and Stable
-  Audio 2.5 (-model sfx), text to speech with Gemini 3.1 Flash TTS (-model
+  Audio 2.5 (-model sfx), text to speech with Gemini 3.8/3.1 Flash TTS (-model
   tts), MiniMax Speech 2.8 HD (-model tts-minimax), ElevenLabs v3 (-model
   tts-elevenlabs) and OpenAI gpt-4o-mini-tts (-model tts-openai),
   talking heads and lip-sync with Kling Avatar 2.0 (-model kling-avatar) and
@@ -1029,11 +1055,28 @@ PROVIDERS
              surface (any valid -size, -output-compression, -user, etc.),
              and immediate b64_json responses (no polling).
 
+  openrouter OpenRouter image, video, and speech APIs
+             Endpoints: POST /api/v1/images (including reference edits)
+                        POST /api/v1/videos + job polling/content
+                        POST /api/v1/audio/speech
+             Default image: openai/gpt-image-2.5-flare
+             Gemini 3.8: -model tts-gemini-3.8 / tts-gemini-3.8-lite
+             Mapped models: GPT Image 2.5/2, FLUX.2/3, Nano Banana 2/2.1,
+                            Seedance 2.5/2, Kling 3.0, MiniMax H3, Grok video,
+                            Gemini TTS, MiniMax speech, ElevenLabs v4/v3.
+             Key: OPENROUTER_API_KEY or [tokens] openrouter.
+             Native keys win, then Replicate, then OpenRouter; force this
+             route with -provider openrouter. No masked edits, music, sfx,
+             avatars, background removal, or upscaling on this route.
+             ElevenLabs uses preset voice names (default george); v4 is
+             the default. Account voices need direct ElevenLabs.
+
   replicate  Replicate hosted
              Endpoint:  POST /v1/models/<owner>/<name>/predictions
-            Default image model: openai/gpt-image-2
+            Default image model: openai/gpt-image-2.5-flare
             Default video model: bytedance/seedance-2.5
-            Also available: -model flux-2-pro, nano-banana-2,
+            Also available: -model sunburst, gpt-image-2, flux-2-pro, flux-3,
+                            nano-banana-2, nano-banana-2.1,
                             seedance-2 (1080p), kling-v3, kling-avatar,
                             minimax-h3, lipsync,
                             music, music-vocal (alias minimax-music), sfx,
@@ -1056,7 +1099,7 @@ PROVIDERS
              Why prefer this: ~half the Replicate cost at 720p, plus
              text-to-video (image optional), reference images, 480p/720p, and
              durations up to 15s. Video-only — no image generation.
-             Used automatically for mp4 when no replicate token is set.
+             Used for default mp4 when neither Replicate nor OpenRouter is set.
 
   elevenlabs ElevenLabs API direct
              Endpoints: POST /v1/text-to-speech/{voice_id}  (-model tts-elevenlabs)
@@ -1065,24 +1108,57 @@ PROVIDERS
              Default models: eleven_v4 (TTS; -tts-model to change),
                              music_v2_5 (music)
              Used automatically for -model tts-elevenlabs and -model music
-             whenever an elevenlabs token resolves; without one those two
-             models run on Replicate as before. -provider replicate forces
-             Replicate even with a token. See ELEVENLABS DIRECT.
+             whenever an elevenlabs token resolves; otherwise speech prefers
+             OpenRouter v4, then Replicate v3. Music falls back to Replicate.
+             -provider replicate explicitly selects v3 for speech.
+             See ELEVENLABS DIRECT.
 
-  Provider auto-detect (when -provider is omitted):
-    1. config.provider in ~/.config/curds/config.toml
-    2. for mp4 output with no -model, config.default_video_model
-       (seedance-2.5 → replicate); xai is used instead when no replicate
-       token is available but an xai token is.
-    3. token availability — OpenAI is preferred for images when present.
+  Automatic routing (leave config.provider empty):
+    1. Native OpenAI / ElevenLabs / xAI key for the requested model.
+    2. Replicate key when that model has a Replicate mapping.
+    3. OpenRouter key when that model has an OpenRouter mapping.
+  Gemini tts prefers OpenRouter 3.8 over Replicate 3.1. Explicit version
+  keys tts-gemini-3.1 / tts-gemini-3.8 never change generations.
+  Exception for tts-elevenlabs: ElevenLabs v4 -> OpenRouter v4 -> Replicate v3.
+  V3 is a fallback only when no v4 key is available, or explicitly selected.
+  -provider or config.provider pins the provider; the CLI flag wins.
+  When -provider is set and -model is omitted, its configured model is kept
+  if supported; otherwise that provider's default model is used.
+  Incompatible explicit provider/model pairs are rejected locally.
+  Missing keys never cause a different explicitly requested model to be used.
+  Without -model, the configured model is kept when supported, otherwise the
+  selected provider's default is used. The default video remains Seedance
+  with Replicate or OpenRouter; xAI is used if neither key is available.
 
-  When -provider is set and -model is omitted, that provider's default
-  model (above) is used instead of config.default_model. The same swap
-  happens on auto-detect when config.default_model has no mapping for the
-  resolved provider (gpt-image-2.5 is OpenAI-only, so replicate falls back
-  to openai/gpt-image-2). An explicitly requested -provider and -model pair
-  that cannot work is rejected locally with the supported list; no request
-  is sent.
+CAPABILITIES BY CONFIGURED KEYS
+  Recommended baseline: OPENROUTER_API_KEY + REPLICATE_API_TOKEN.
+  Add ELEVENLABS_API_KEY for account/custom voices, voice discovery, and
+  direct speech/music. V4 speech already works with OpenRouter + Replicate.
+  Leave config.provider empty for the choices below.
+
+  OR = OpenRouter, Rep = Replicate, EL = ElevenLabs, - = unavailable.
+  Each cell is the selected route with only that column's keys configured.
+
+  Method                       OR only   Rep only  OR + Rep  OR + Rep + EL
+  ---------------------------  --------  --------  --------  -------------
+  GPT Image 2.5 / Sunburst     OR        Rep       Rep       Rep
+  GPT 2 / FLUX / Nano 2.1      OR        Rep       Rep       Rep
+  Reference-image edits        OR        Rep       Rep       Rep
+  Seedance/Kling/H3/Grok 1.5   OR        Rep       Rep       Rep
+  Native Grok video model      OR        -         OR        OR
+  Gemini speech (tts)          OR 3.8    Rep 3.1   OR 3.8    OR 3.8
+  MiniMax speech               OR        Rep       Rep       Rep
+  ElevenLabs speech            OR v4     Rep v3    OR v4     EL v4
+  Music                        -         Rep       Rep       EL
+  Songs / sound effects        -         Rep       Rep       Rep
+  Avatars / lip-sync           -         Rep       Rep       Rep
+  Remove background / upscale  -         Rep       Rep       Rep
+  ElevenLabs account voices    -         -         -         EL
+  Raw inputs (curds run)       -         Rep       Rep       Rep
+
+  OpenAI speech and masked edits need OPENAI_API_KEY in addition.
+  XAI_API_KEY optionally enables direct native Grok video.
+  Provider-specific model, resolution, reference and voice limits apply.
 
 MODELS
   gpt-image-2.5            default. GPT Image 2.5 Flare
@@ -1095,6 +1171,13 @@ MODELS
   gpt-image-2.5-sunburst   GPT Image 2.5 Sunburst, the larger 2.5 model.
                            Higher quality, longer generation. Same request
                            surface as Flare. Alias: -model sunburst.
+  nano-banana-2.1         current Google image/editing model; 14 references,
+                           1k/2k/4k; keeps nano-banana-2 available explicitly.
+  flux-3                  FLUX.3 image generation/editing; 10 references,
+                           768sq/1k/1.5k/2k/4k. Separate from flux-2-pro.
+  tts-gemini-3.8           Gemini 3.8 Flash TTS via OpenRouter.
+  tts-gemini-3.8-lite      faster Gemini 3.8 TTS via OpenRouter.
+  tts-gemini-3.1           explicit legacy Gemini 3.1 via Replicate/OpenRouter.
   gpt-image-2              previous generation; OpenAI id gpt-image-2,
                            Replicate id openai/gpt-image-2.
 
@@ -1103,7 +1186,8 @@ TOKEN RESOLUTION (first non-empty wins)
   2. ~/.config/curds/config.toml [tokens] section
   3. .env file in cwd
   4. environment: OPENAI_API_KEY (openai), REPLICATE_API_TOKEN (replicate),
-     XAI_API_KEY (xai), ELEVENLABS_API_KEY (elevenlabs)
+     XAI_API_KEY (xai), ELEVENLABS_API_KEY (elevenlabs),
+     OPENROUTER_API_KEY (openrouter)
 
 EXIT CODES
   0  success
@@ -1147,9 +1231,10 @@ FLAGS
                                            constraints (multiples of 16)
     -quality            {low|medium|high|xhigh|max|auto}  default: auto
     -number-of-images   N                  1-10 (default: 1)
-    -image-resolution   VALUE              flux-2-pro: 0.5mp, 1mp, 2mp, 4mp,
+    -image-resolution   VALUE              flux-3: 768sq, 1k, 1.5k, 2k, 4k;
+                                           flux-2-pro: 0.5mp, 1mp, 2mp, 4mp,
                                            match_input_image (default: 1mp);
-                                           nano-banana-2: 1k, 2k, 4k
+                                           nano-banana-2/2.1: 1k, 2k, 4k
                                            (default: 1k). Ignored by other
                                            models.
     -output-format      {webp|png|jpeg|mp4|mp3|wav}
@@ -1158,9 +1243,9 @@ FLAGS
                                            ends in .wav). An mp3/wav output
                                            needs an audio model.
     -output-compression 0-100              openai webp/jpeg (default: 90)
-    -background         {auto|opaque}      default: auto
-                                           (transparent unsupported by
-                                           gpt-image-2 / 2.5)
+    -background         {auto|opaque|transparent} default: auto
+                                           transparent requires GPT Image 2.5
+                                           and PNG/WebP output.
     -moderation         {auto|low}         default: auto
 
   Reference images / edits
@@ -1200,7 +1285,7 @@ FLAGS
                                 accepts 2, 4, or 6 (omit for enhance-only);
                                 -face-enhance requires a -scale.
 
-  Video (xai / Replicate)
+  Video (xai / Replicate / OpenRouter)
     -poll-interval DURATION     status poll cadence (default: 2s)
     -video-duration N           Seedance 2.5: -1 or 4-30 seconds;
                                 Seedance 2.0: -1 or 4-15; Kling: 3-15;
@@ -1297,10 +1382,9 @@ FLAGS
                                  the prompt.
 
   Text to speech
-    -model tts                   Gemini 3.1 Flash TTS
-                                 (google/gemini-3.1-flash-tts) on Replicate:
-                                 the default TTS model. 30 voices, 70+
-                                 languages, and a natural-language style
+    -model tts                   Gemini 3.8 Flash TTS on OpenRouter,
+                                 with Gemini 3.1 on Replicate as fallback:
+                                 preset voices and a natural-language style
                                  prompt via -instructions ("warm, slow,
                                  British"). Returns WAV; an mp3 -output is
                                  transcoded via ffmpeg.
@@ -1308,24 +1392,26 @@ FLAGS
                                  (minimax/speech-2.8-hd) on Replicate:
                                  narration with -voice, -emotion, -speed,
                                  and -pitch.
-    -model tts-elevenlabs        ElevenLabs v3 (elevenlabs/v3) on Replicate:
-                                 -voice, -stability, and -style. The text is
-                                 read verbatim — bracketed markers in it are
-                                 spoken aloud, not interpreted. With an
-                                 elevenlabs token it runs on the ElevenLabs
-                                 API instead (eleven_v4 by default): any
-                                 voice id, and audio tags ARE interpreted.
+    -model tts-elevenlabs        ElevenLabs v4: direct ElevenLabs first,
+                                 then OpenRouter. Audio tags are interpreted.
+                                 Without either key, falls back to Replicate
+                                 v3 (or use -provider replicate explicitly).
+                                 V4: -stability / -similarity; no -style/speed.
+                                 Replicate v3: -voice / -stability / -style;
+                                 bracketed tags are spoken aloud.
     -model tts-openai            OpenAI gpt-4o-mini-tts via the openai
                                  provider: accepts -instructions
                                  ("crisp British RP, dry"). -model tts-1-hd
                                  is the earlier model (no -instructions).
     -voice NAME                  voice name/id (defaults: Kore for -model
                                  tts, English_Wiselady for -model
-                                 tts-minimax, Rachel for -model
-                                 tts-elevenlabs, sage for -model tts-openai).
+                                 tts-minimax, George for ElevenLabs direct,
+                                 george on OpenRouter, Rachel on Replicate,
+                                 and sage for -model tts-openai).
                                  -model tts-minimax takes any system voice
-                                 or cloned id; the others validate against
-                                 their enums (see TEXT TO SPEECH). On the
+                                 or cloned id; OpenRouter ElevenLabs uses
+                                 preset names such as george/sarah/lily.
+                                 Other enums are listed in TEXT TO SPEECH. On the
                                  direct ElevenLabs route -voice is any voice
                                  id, or a name from your account (default
                                  George, JBFqnCBsd6RMkjVDRZzb).
@@ -1418,14 +1504,15 @@ TEXT TO SPEECH
                         -pitch (-12..12) tune the delivery. curds asks for
                         44.1 kHz output (256 kbps mp3) and turns on English
                         normalization so numbers and dates read naturally.
-  -model tts-elevenlabs  ElevenLabs v3 (elevenlabs/v3) on Replicate: -voice,
-                        -stability, and -style per voice. The text is read
-                        verbatim: bracketed emotion markers in it are spoken
-                        aloud, not interpreted, because the Replicate
-                        deployment does not parse them.
-                        -voice picks from the enum below (default Rachel). It
-                        returns mp3; a .wav -output is transcoded locally via
-                        ffmpeg.
+  -model tts-elevenlabs  Prefer v4: direct ElevenLabs, then OpenRouter.
+                        V4 interprets audio tags and takes -stability and
+                        -similarity. Direct: account voice IDs/names, default
+                        George. OpenRouter: preset names, default george.
+                        Only with no v4 key (or -provider replicate) use
+                        Replicate v3: -voice, -stability, -style, and -speed.
+                        V3 on Replicate reads bracketed tags aloud and uses
+                        its voice enum below (default Rachel).
+                        Saves mp3; .wav is transcoded locally via ffmpeg.
   -model tts-openai     OpenAI gpt-4o-mini-tts via the openai provider's
                         POST /v1/audio/speech endpoint. -instructions steers
                         accent and tone ("crisp British RP, dry"); -voice
@@ -1441,7 +1528,7 @@ TEXT TO SPEECH
                         Leda, Orus, Pulcherrima, Puck, Rasalgethi, Sadachbia,
                         Sadaltager, Schedar, Sulafat, Umbriel, Vindemiatrix,
                         Zephyr, Zubenelgenubi
-    elevenlabs/v3        Rachel, Drew, Clyde, Paul, Aria, Domi, Dave, Roger,
+    Replicate v3        Rachel, Drew, Clyde, Paul, Aria, Domi, Dave, Roger,
                         Fin, Sarah, James, Jane, Juniper, Arabella, Hope,
                         Bradford, Reginald, Gaming, Austin, Kuon, Blondie,
                         Priyanka, Alexandra, Monika, Mark, Grimblewood
@@ -1451,7 +1538,8 @@ TEXT TO SPEECH
                         curds run -schema minimax/speech-2.8-hd
 
   On the direct ElevenLabs route (an elevenlabs token is set), -model
-  tts-elevenlabs is a different contract; see ELEVENLABS DIRECT.
+  Direct ElevenLabs and OpenRouter v4 use different voice/settings contracts
+  from Replicate v3; see ELEVENLABS DIRECT and the provider guidance above.
 
   Flags that do not apply to the chosen TTS model are usage errors (exit 2):
   -emotion / -pitch belong to -model tts-minimax, -stability / -style to
@@ -1464,10 +1552,10 @@ TEXT TO SPEECH
 ELEVENLABS DIRECT
   When an elevenlabs token resolves ([tokens] elevenlabs in the config, .env,
   or ELEVENLABS_API_KEY), -model tts-elevenlabs and -model music call the
-  ElevenLabs API directly; without one they run on Replicate (elevenlabs/v3,
-  elevenlabs/music) exactly as described above. -provider replicate keeps
-  them on Replicate even with a token. Every run logs which route it took:
-  event=elevenlabs.route route=direct|replicate model=... reason=...
+  ElevenLabs API directly. Without that key, speech prefers OpenRouter v4,
+  then Replicate v3; music uses Replicate. -provider replicate explicitly
+  selects the Replicate route. Every run logs which route it took:
+  event=elevenlabs.route route=direct|openrouter|replicate model=... reason=...
 
   Text to speech: POST /v1/text-to-speech/{voice_id} with -tts-model as the
   model_id (default eleven_v4, ElevenLabs' highest-quality model; also
@@ -1768,6 +1856,7 @@ FILES
 ENVIRONMENT
   CURDS_CONFIG                   override config file path
   OPENAI_API_KEY                 fallback OpenAI token
+  OPENROUTER_API_KEY             fallback OpenRouter token
   REPLICATE_API_TOKEN            fallback Replicate token
   XAI_API_KEY                    fallback xAI token
   ELEVENLABS_API_KEY             fallback ElevenLabs key (direct TTS/music)
@@ -1862,7 +1951,7 @@ func applyModelOutputDefaults(opts *cliOptions, cfg *config.Config, model string
 		if !flagWasSet("output-format") {
 			opts.outputFormat = "png"
 		}
-	case curds.IsNanoBananaImageModel(model):
+	case curds.IsNanoBananaImageModel(model) || (opts.provider == curds.ProviderOpenRouter && curds.IsFluxImageModel(model)):
 		// Nano Banana 2 emits jpg or png only, so webp — whether from config or
 		// from an -output extension — would fail validation on every run.
 		if !flagWasSet("output-format") && opts.outputFormat == "webp" {
@@ -1943,12 +2032,16 @@ func saveImages(opts *cliOptions, images []curds.Image) ([]string, error) {
 
 	paths := make([]string, 0, len(images))
 	for i, img := range images {
+		imageExt := ext
+		if img.Format != "" && img.Format != opts.outputFormat {
+			imageExt = "." + img.Format
+		}
 		var path string
 		switch {
 		case len(images) > 1:
-			path = fmt.Sprintf("%s-%d%s", stem, i+1, ext)
-		case origExt == "":
-			path = stem + ext
+			path = fmt.Sprintf("%s-%d%s", stem, i+1, imageExt)
+		case origExt == "" || imageExt != ext:
+			path = stem + imageExt
 		default:
 			path = opts.outputPath
 		}
@@ -2408,8 +2501,8 @@ func sentinelFloat(v float64) *float64 {
 
 // selectElevenLabsRoute decides where -model tts-elevenlabs and -model music
 // run. With an elevenlabs token (config, .env, or ELEVENLABS_API_KEY) they call
-// the ElevenLabs API directly; without one they stay on Replicate's
-// elevenlabs/v3 and elevenlabs/music, exactly as before. -provider replicate
+// the ElevenLabs API directly. Speech otherwise prefers OpenRouter v4,
+// falling back to Replicate v3; music falls back to Replicate. -provider replicate
 // keeps them on Replicate even with a token; -provider elevenlabs, or a raw
 // eleven_* / music_v* model id, asks for the direct route outright. On the
 // direct route it sets opts.provider and opts.directModel (the model_id sent
@@ -2434,9 +2527,9 @@ func selectElevenLabsRoute(opts *cliOptions, cfg *config.Config, dotenv map[stri
 
 	var reason string
 	switch {
-	case flagWasSet("provider") && opts.provider == curds.ProviderElevenLabs:
+	case (flagWasSet("provider") || cfg.Provider != "") && opts.provider == curds.ProviderElevenLabs:
 		reason = "-provider elevenlabs"
-	case flagWasSet("provider"):
+	case flagWasSet("provider") || cfg.Provider != "":
 		if opts.provider != curds.ProviderReplicate {
 			// Any other provider fails the provider/model pair check next.
 			return nil
@@ -2445,6 +2538,13 @@ func selectElevenLabsRoute(opts *cliOptions, cfg *config.Config, dotenv map[stri
 		if ttsModel != "" {
 			return &usageError{err: errors.New("-tts-model needs the direct ElevenLabs route; Replicate's elevenlabs/v3 has a fixed model (drop -provider replicate)")}
 		}
+		return nil
+	case opts.provider == curds.ProviderOpenRouter:
+		if ttsModel != "" {
+			return &usageError{err: errors.New("-tts-model requires the direct ElevenLabs route; use -model elevenlabs/eleven-v4 with -provider openrouter")}
+		}
+		logger.info("elevenlabs.route", "route", "openrouter", "model",
+			config.ResolveModel(cfg, opts.modelKey, curds.ProviderOpenRouter), "reason", "selected OpenRouter route")
 		return nil
 	case rawDirect:
 		reason = "elevenlabs model id"
@@ -2463,7 +2563,7 @@ func selectElevenLabsRoute(opts *cliOptions, cfg *config.Config, dotenv map[stri
 	case tts && ttsModel != "":
 		model = ttsModel
 	case rawDirect:
-		model = opts.modelKey
+		model = curds.CanonicalModel(opts.modelKey)
 	case tts:
 		model = curds.DefaultElevenLabsTTSModel
 	}
@@ -2535,6 +2635,11 @@ func hasTTSFlags(opts *cliOptions) bool {
 // model's enum (MiniMax voice ids are free-form, so cloned ids work), and the
 // per-model text cap is enforced before any request.
 func validateTTSFlags(model string, opts *cliOptions) error {
+	if opts.provider == curds.ProviderOpenRouter && curds.IsTTSElevenLabsModel(model) {
+		model = "eleven_v3"
+	} else if opts.provider == curds.ProviderOpenRouter {
+		model = curds.CanonicalModel(model)
+	}
 	if opts.duration != 0 {
 		return errors.New("-duration is only supported by the music and sfx models; text-to-speech runs as long as the text")
 	}
@@ -2676,6 +2781,8 @@ func envVarFor(provider string) string {
 	switch provider {
 	case "openai":
 		return "OPENAI_API_KEY"
+	case "openrouter":
+		return "OPENROUTER_API_KEY"
 	case "replicate":
 		return "REPLICATE_API_TOKEN"
 	case "xai":

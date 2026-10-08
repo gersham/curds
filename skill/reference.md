@@ -16,10 +16,12 @@ supports `-output-compression` for WebP and JPEG.
 
 OpenAI `gpt-image-2.5` / `gpt-image-2` named aspect ratios: `1:1`, `3:2`, `2:3`, `4:3`, `3:4`,
 `16:9`, `9:16`, `21:9`, `9:21`, `2:1`, `1:2`, `16:9-4k`, `9:16-4k`.
-Custom `-size WxH` is OpenAI-only and is rounded to model constraints.
+Custom `-size WxH` is supported by OpenAI; Replicate GPT Image 2.5 accepts
+its enumerated size set. Sizes are rounded to the GPT Image pixel grid.
 Replicate's `openai/gpt-image-2` wrapper only accepts `1:1`, `3:2`, and `2:3`.
 
-Transparent image generation is not supported by `gpt-image-2.5` / `gpt-image-2`; use
+GPT Image 2.5 supports `-background transparent` with PNG/WebP. For
+removing an existing background use
 `-model remove-bg` for transparent PNG cutouts from an existing image.
 
 ## Reference images and masks
@@ -189,12 +191,15 @@ model.
 
 Prompt-in/audio-out (text from `-prompt` or stdin); no input media, no
 `-aspect-ratio` / `-size` / `-quality`. Output is `mp3` unless `-output` ends
-in `.wav`. `tts` / `tts-minimax` / `tts-elevenlabs` need a Replicate token;
-`tts-openai` / `tts-1-hd` use the `openai` provider's `/v1/audio/speech`.
+in `.wav`. `tts` prefers OpenRouter Gemini 3.8, then Replicate 3.1;
+`tts-minimax` uses Replicate, then OpenRouter.
+`tts-elevenlabs` prefers direct ElevenLabs v4, then OpenRouter v4, then
+Replicate v3; a Replicate key never displaces accessible v4. `tts-openai` /
+`tts-1-hd` use the `openai` provider's `/v1/audio/speech`.
 
-`-model tts` (`google/gemini-3.1-flash-tts`, the default TTS model): 30
-voices, 70+ languages (the language follows the model's own default,
-`en-US`), and a natural-language style prompt. Text and style prompt are each
+`-model tts` selects Gemini 3.8 Flash TTS on OpenRouter, falling back to
+Gemini 3.1 on Replicate. It offers preset voices and a natural-language
+style prompt. Language coverage depends on the selected version. Text and style prompt are each
 capped at 4000 bytes. `-voice` is one of Achernar, Achird, Algenib, Algieba,
 Alnilam, Aoede, Autonoe, Callirrhoe, Charon, Despina, Enceladus, Erinome,
 Fenrir, Gacrux, Iapetus, Kore, Laomedeia, Leda, Orus, Pulcherrima, Puck,
@@ -202,7 +207,8 @@ Rasalgethi, Sadachbia, Sadaltager, Schedar, Sulafat, Umbriel, Vindemiatrix,
 Zephyr, Zubenelgenubi (default Kore).
 `-instructions` is the style prompt ("warm and slow, British accent"). No
 `-speed`, no `-emotion` / `-pitch`, no `-stability` / `-style`. The model
-returns WAV; a `.mp3` output is transcoded locally.
+returns MP3 on OpenRouter and WAV on Replicate; mismatched output formats
+are transcoded locally.
 
 ```bash
 curds -no-tui -model tts -voice Kore -instructions "warm and slow, British accent" -prompt "$PROMPT" -output "$OUT.wav"
@@ -219,7 +225,8 @@ neutral` (default `auto`); `-speed` 0.5–2; `-pitch` -12..12. curds asks for
 curds -no-tui -model tts-minimax -voice English_Deep-VoicedGentleman -emotion calm -prompt "$PROMPT" -output "$OUT.mp3"
 ```
 
-`-model tts-elevenlabs` (`elevenlabs/v3`): expressive TTS; the text is read
+`-provider replicate -model tts-elevenlabs` explicitly selects legacy v3
+(`elevenlabs/v3`). Without the provider pin, accessible v4 is preferred; the text is read
 verbatim, so bracketed emotion markers in it are spoken aloud rather than
 interpreted (the Replicate deployment does not parse them). `-voice` is one of
 Rachel, Drew, Clyde, Paul, Aria, Domi, Dave, Roger, Fin, Sarah, James, Jane,
@@ -258,9 +265,10 @@ speed knob); anything else is a usage error (exit 2). List MiniMax voices with
 
 When an ElevenLabs key resolves (`[tokens] elevenlabs` in the config, `.env`,
 or `ELEVENLABS_API_KEY`), `-model tts-elevenlabs` and `-model music` call the
-ElevenLabs API; without one they run on Replicate as above. `-provider
-replicate` forces Replicate even with a key. Every run logs
-`event=elevenlabs.route route=direct|replicate model=... reason=...`.
+ElevenLabs API. Without that key, speech prefers OpenRouter v4, then
+Replicate v3; music uses Replicate. `-provider replicate` forces Replicate
+even with a key. Every run logs
+`event=elevenlabs.route route=direct|openrouter|replicate model=... reason=...`.
 
 Text to speech (`POST /v1/text-to-speech/{voice_id}`):
 
@@ -375,13 +383,65 @@ curds -no-tui -provider replicate -model upscale-esrgan -face-enhance -input-ima
 2. `~/.config/curds/config.toml` or `$CURDS_CONFIG`
 3. `.env` in the current directory
 4. `OPENAI_API_KEY` (OpenAI) / `REPLICATE_API_TOKEN` (Replicate) /
-   `ELEVENLABS_API_KEY` (ElevenLabs direct)
+   `ELEVENLABS_API_KEY` (ElevenLabs direct) / `OPENROUTER_API_KEY` (OpenRouter)
 
-Text-to-speech and music/sound-effect models bind to the provider that runs
-them (`tts`/`tts-minimax`/`tts-elevenlabs`/`music`/`sfx` → Replicate,
-`tts-openai`/`tts-1-hd` → OpenAI; `tts-elevenlabs`/`music` → ElevenLabs when
-an ElevenLabs key is set), so an explicit incompatible `-provider`/`-model`
-pair is rejected locally.
+Provider selection is per model: native OpenAI/ElevenLabs/xAI key first,
+then Replicate, then OpenRouter when mapped. Exception: `tts-elevenlabs`
+prefers direct v4, then OpenRouter v4, then Replicate v3. `tts` prefers
+OpenRouter 3.8, then Replicate 3.1. `-provider` or a nonempty config
+`provider` pins that choice. This order is independent of the credential
+storage precedence above. `curds -version` prints the version.
 
-If both provider tokens are present and `-provider` is omitted, curds prefers
-OpenAI. `curds -version` prints the version.
+## OpenRouter routes
+
+Configure `[tokens] openrouter` or `OPENROUTER_API_KEY`. Omit `-provider` to
+prefer specific keys. Use `-provider openrouter` to force this route.
+
+| Curds models | Preferred provider order | OpenRouter mapping |
+| --- | --- | --- |
+| `gpt-image-2.5`, `sunburst` | OpenAI, Replicate, OpenRouter | `openai/gpt-image-2.5-flare`, `openai/gpt-image-2.5-sunburst` |
+| `gpt-image-2` | OpenAI, Replicate, OpenRouter | `openai/gpt-image-2` |
+| `flux-2-pro`, `nano-banana-2` | Replicate, OpenRouter | `black-forest-labs/flux.2-pro`, `google/gemini-3.1-flash-image` |
+| `seedance-2.5`, `seedance-2` | Replicate, OpenRouter | `bytedance/seedance-2.5`, `bytedance/seedance-2.0` |
+| `kling-v3`, `minimax-h3` | Replicate, OpenRouter | `kwaivgi/kling-v3.0-std`, `minimax/hailuo-3` |
+| `grok-imagine-video` | xAI, OpenRouter | `x-ai/grok-imagine-video` |
+| `grok-imagine-video-1.5` | Replicate, OpenRouter | `x-ai/grok-imagine-video-1.5` |
+| `tts` | OpenRouter 3.8, Replicate 3.1 | `google/gemini-3.8-flash-tts` |
+| `tts-minimax` | Replicate, OpenRouter | `minimax/speech-2.8-hd` |
+| `tts-elevenlabs` | ElevenLabs v4, OpenRouter v4, Replicate v3 | `elevenlabs/eleven-v4` |
+| `music` | ElevenLabs, Replicate | unavailable |
+| `tts-openai`, `tts-1-hd` | OpenAI | unavailable |
+| `music-vocal`, `sfx`, `kling-avatar`, `lipsync`, `remove-bg`, upscale models, `curds run` | Replicate | unavailable |
+
+OpenRouter limits: no `-mask`, `-user`, or non-default `-moderation`.
+FLUX.2 supports PNG/JPEG, and `-size` instead of `-image-resolution`.
+FLUX.3 uses its own resolution tiers and supports PNG/JPEG/WebP.
+Kling defaults to Standard 720p; its explicit Pro slug is also available at
+720p. MiniMax H3 uses 2K and 5-15s. Video/audio references and combining frame
+images with image references require Replicate. MiniMax speech emotion/pitch
+require Replicate. These unsupported controls fail locally.
+
+OpenRouter ElevenLabs uses preset names such as `george` (default), `sarah`,
+or `lily`; account voice IDs/names and `curds voices` require direct
+ElevenLabs. V4 and V3 on OpenRouter interpret audio tags. V4 accepts
+`-stability` and `-similarity`, but not `-style`, `-speed`, or
+`-speaker-boost`. Choose `-model elevenlabs/eleven-v4-turbo` or
+`-model elevenlabs/eleven-v3` for those explicit versions.
+`-tts-model` applies only to direct ElevenLabs. OpenRouter returns MP3;
+WAV output uses ffmpeg, or keeps an `.mp3` extension if ffmpeg is absent.
+
+## New explicit models (0.8.0)
+
+- `nano-banana-2.1`: Replicate `google/nano-banana-2.1`, OpenRouter
+  `google/gemini-nano-banana-2.1`; 14 `-input-image` references, 1k/2k/4k,
+  PNG/JPEG. `nano-banana-2` stays pinned to 2.
+- `flux-3`: `black-forest-labs/flux-3-image` on both providers; 10 references,
+  `-image-resolution 768sq|1k|1.5k|2k|4k`, PNG/JPEG/WebP. No `-size`, mask,
+  or seed. `flux-2-pro` retains its megapixel/pixel contract.
+- `tts-gemini-3.8` and `tts-gemini-3.8-lite`: OpenRouter only, with standard
+  `-instructions`, enum voice, and conservative 4000-byte text/style caps.
+  `tts-gemini-3.1` explicitly pins the older Replicate/OpenRouter version.
+- GPT Image 2.5 Flare/Sunburst now also run on Replicate. Flare is the
+  default on all image providers; Sunburst remains explicit. The new
+  Replicate wrapper accepts its enumerated sizes, output compression,
+  and transparent PNG/WebP. Masked edits remain direct OpenAI only.

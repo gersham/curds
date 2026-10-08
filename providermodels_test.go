@@ -28,7 +28,7 @@ func TestSelectDefaultModel(t *testing.T) {
 		want     string
 	}{
 		{"xai replaces openai image default", ProviderXai, "gpt-image-2", DefaultXaiVideoModel},
-		{"replicate replaces gpt-image-2.5", ProviderReplicate, "gpt-image-2.5", DefaultReplicateModel},
+		{"replicate keeps gpt-image-2.5", ProviderReplicate, "gpt-image-2.5", "gpt-image-2.5"},
 		{"xai replaces replicate video default", ProviderXai, "seedance-2", DefaultXaiVideoModel},
 		{"xai empty uses its default", ProviderXai, "", DefaultXaiVideoModel},
 		{"openai keeps its image default", ProviderOpenAI, "gpt-image-2", "gpt-image-2"},

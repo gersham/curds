@@ -65,6 +65,27 @@ in sync with the CLI flags and provider behaviour documented elsewhere in this
 file; if you add a provider, model, or flag that changes the happy path, update
 `skill/SKILL.md` (commands) and/or `skill/reference.md` (full parameter table).
 
+## OpenRouter and credential routing
+
+`openrouter.go` implements Images (`/api/v1/images`), Videos (submit/poll/content),
+and Speech (`/api/v1/audio/speech`). `openrouter_models.go` is the explicit
+model-alias inventory; update it and `config.builtinModels` / `DefaultTOML`
+together. `config.PreferredProvider` selects per model: native OpenAI,
+ElevenLabs or xAI key, then Replicate, then OpenRouter. Exception:
+`tts-elevenlabs` prefers direct v4, then OpenRouter v4, then Replicate v3.
+Explicit `-provider`
+and nonempty config `provider` pin the route. `OPENROUTER_API_KEY` resolves
+through `config.ResolveToken`, like the other keys. Do not silently substitute
+another model for an explicit request or retry a failed charge on another key.
+
+OpenRouter uses its own model IDs and parameter limits. Keep its adaptations
+in the provider, validate unsupported flags locally, and preserve native
+provider contracts. ElevenLabs defaults to v4 on direct/OpenRouter and v3 on
+Replicate. OpenRouter uses preset voices (default `george`); direct ElevenLabs
+owns account voice discovery. Image media types own saved extensions; speech
+requests MP3 and the existing saver handles WAV transcoding.
+See `docs/provider-routing.md` for the complete coverage matrix and limits.
+
 ## Conventions
 
 - **Logs are logfmt.** Every event uses `curds.FormatLogLine(level, event, kv, color)`.
@@ -283,3 +304,19 @@ existed still resolve the key instead of passing it through raw.
 - `~/.config/curds/config.toml` — auto-created on first run
 - `~/Desktop/curds/<ms>.<format>` — default output dir, auto-created
 - `.env` in cwd — read-only, optional
+
+## Model refresh (v0.8.0)
+
+Flare remains the image default on OpenAI, Replicate and OpenRouter. The
+Replicate 2.5 wrapper has model-aware size validation (`ReplicateGPT25Sizes`),
+compression and user_id; the old GPT Image 2 wrapper keeps its narrower ratio
+contract. GPT Image 2.5 supports transparent PNG/WebP output.
+
+`nano-banana-2.1` adds the new Google image model (14 references), retaining
+`nano-banana-2`. `flux-3` adds the separate FLUX.3 contract (10 references,
+resolution tiers, images array). Never redirect the old versioned names.
+`tts` prefers Gemini 3.8 Flash on OpenRouter to legacy 3.1 on Replicate;
+explicit keys are `tts-gemini-3.8`, `tts-gemini-3.8-lite`, and `tts-gemini-3.1`.
+The new Gemini route reuses conservative 4000-byte text/style limits and the
+OpenRouter speech adapter's instructions mapping. Known old config mappings
+are upgraded in memory; custom bindings and scalar defaults remain intact.

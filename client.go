@@ -2,7 +2,7 @@
 //
 // Supported providers:
 //   - openai     (direct OpenAI Image API; default model gpt-image-2.5-flare)
-//   - replicate  (Replicate-hosted models; default openai/gpt-image-2)
+//   - replicate  (Replicate-hosted models; default openai/gpt-image-2.5-flare)
 //   - xai        (native xAI video API; model grok-imagine-video)
 //   - elevenlabs (direct ElevenLabs API; text to speech and music)
 //
@@ -27,10 +27,11 @@ import (
 const (
 	ProviderReplicate  = "replicate"
 	ProviderOpenAI     = "openai"
+	ProviderOpenRouter = "openrouter"
 	ProviderXai        = "xai"
 	ProviderElevenLabs = "elevenlabs"
 
-	DefaultReplicateModel = "openai/gpt-image-2"
+	DefaultReplicateModel = ReplicateGPTImage25Model
 	DefaultOpenAIModel    = GPTImage25Model
 
 	// GPTImage25Model is GPT Image 2.5 Flare, the default image model.
@@ -260,7 +261,7 @@ type Request struct {
 	NumImages         int
 	OutputFormat      string // webp, png, jpeg, mp4
 	OutputCompression int    // 0-100; OpenAI webp/jpeg only
-	Background        string // auto, opaque
+	Background        string // auto, opaque, transparent (GPT Image 2.5 PNG/WebP)
 	Moderation        string // auto, low
 	User              string // OpenAI only
 	ReplicateBYOKey   string // optional OpenAI key passed through Replicate
@@ -395,6 +396,7 @@ type Client struct {
 	HTTPClient *http.Client
 	Replicate  Provider
 	OpenAI     Provider
+	OpenRouter Provider
 	Xai        Provider
 	ElevenLabs Provider
 }
@@ -406,6 +408,7 @@ func New() *Client {
 		HTTPClient: hc,
 		Replicate:  &ReplicateProvider{HTTPClient: hc, APIBase: "https://api.replicate.com/v1"},
 		OpenAI:     &OpenAIProvider{HTTPClient: hc, APIBase: "https://api.openai.com/v1"},
+		OpenRouter: &OpenRouterProvider{HTTPClient: hc},
 		Xai:        &XaiProvider{HTTPClient: hc, APIBase: "https://api.x.ai/v1"},
 		ElevenLabs: &ElevenLabsProvider{HTTPClient: hc, APIBase: DefaultElevenLabsAPIBase},
 	}
@@ -436,6 +439,11 @@ func (c *Client) providerFor(name string) (Provider, error) {
 			return nil, errors.New("openai provider not configured")
 		}
 		return c.OpenAI, nil
+	case ProviderOpenRouter:
+		if c.OpenRouter == nil {
+			return nil, errors.New("openrouter provider not configured")
+		}
+		return c.OpenRouter, nil
 	case ProviderXai:
 		if c.Xai == nil {
 			return nil, errors.New("xai provider not configured")
@@ -481,6 +489,8 @@ func (r *Request) applyDefaults() {
 			r.OutputFormat = "mp3"
 		case IsSegmentationModel(r.Model), IsUpscaleModel(r.Model):
 			r.OutputFormat = "png"
+		case IsFluxImageModel(r.Model) && r.Provider == ProviderOpenRouter:
+			r.OutputFormat = "png"
 		case IsNanoBananaImageModel(r.Model):
 			// Nano Banana 2 emits jpg or png only — no webp.
 			r.OutputFormat = "png"
@@ -496,9 +506,15 @@ func (r *Request) applyDefaults() {
 		case IsMinimaxVideoModel(r.Model):
 			// H3's vocabulary is 768P / 2K; default to the cheaper tier.
 			r.VideoResolution = "768p"
+			if r.Provider == ProviderOpenRouter {
+				r.VideoResolution = "2k"
+			}
 		case IsKlingVideoModel(r.Model), IsKlingAvatarModel(r.Model):
 			// Matches Kling's own default mode ("pro"; 1080p for the avatar).
 			r.VideoResolution = "1080p"
+			if r.Provider == ProviderOpenRouter {
+				r.VideoResolution = "720p"
+			}
 		default:
 			r.VideoResolution = "720p"
 		}
@@ -525,6 +541,9 @@ func (r *Request) applyDefaults() {
 		}
 		if IsTTSModel(r.Model) && r.Voice == "" {
 			r.Voice = DefaultVoiceFor(r.Model)
+			if r.Provider == ProviderOpenRouter && (IsTTSElevenLabsModel(r.Model) || IsElevenLabsDirectTTSModel(r.Model)) {
+				r.Voice = "george"
+			}
 		}
 	}
 	if r.Background == "" {
@@ -544,9 +563,9 @@ func (r *Request) Validate() error {
 		return errors.New("provider is required")
 	}
 	switch r.Provider {
-	case ProviderReplicate, ProviderOpenAI, ProviderXai, ProviderElevenLabs:
+	case ProviderReplicate, ProviderOpenAI, ProviderOpenRouter, ProviderXai, ProviderElevenLabs:
 	default:
-		return fmt.Errorf("unsupported provider %q (supported: openai, replicate, xai, elevenlabs)", r.Provider)
+		return fmt.Errorf("unsupported provider %q (supported: openai, openrouter, replicate, xai, elevenlabs)", r.Provider)
 	}
 	if err := CheckProviderModel(r.Provider, r.Model); err != nil {
 		return err
@@ -565,8 +584,14 @@ func (r *Request) Validate() error {
 	if r.OutputCompression < 0 || r.OutputCompression > 100 {
 		return fmt.Errorf("output_compression must be 0-100, got %d", r.OutputCompression)
 	}
+	if err := r.validateImageBackground(); err != nil {
+		return err
+	}
 	if max := MaxInputImagesFor(r.Model); len(r.InputImages) > max {
 		return fmt.Errorf("at most %d input images supported, got %d", max, len(r.InputImages))
+	}
+	if r.Provider == ProviderOpenRouter {
+		return r.validateOpenRouter()
 	}
 	switch {
 	case IsVideoModel(r.Model):
@@ -589,6 +614,10 @@ func (r *Request) Validate() error {
 		if err := r.validateUpscale(); err != nil {
 			return err
 		}
+	case IsFlux3ImageModel(r.Model):
+		if err := r.validateFlux3Image(); err != nil {
+			return err
+		}
 	case IsFluxImageModel(r.Model):
 		if err := r.validateFluxImage(); err != nil {
 			return err
@@ -606,7 +635,12 @@ func (r *Request) Validate() error {
 	}
 	// The gpt-image-2 wrapper on Replicate is the only model with the narrow
 	// 1:1/3:2/2:3 ratio list; models with their own ratio enums validate above.
-	if r.Provider == ProviderReplicate && !IsVideoModel(r.Model) && !IsAudioModel(r.Model) &&
+	if r.Provider == ProviderReplicate && IsGPTImage25Model(r.Model) {
+		if err := r.validateGPT25Replicate(); err != nil {
+			return err
+		}
+	}
+	if r.Provider == ProviderReplicate && !IsGPTImage25Model(r.Model) && !IsFlux3ImageModel(r.Model) && !IsVideoModel(r.Model) && !IsAudioModel(r.Model) &&
 		!IsSegmentationModel(r.Model) &&
 		!IsUpscaleModel(r.Model) && !IsFluxImageModel(r.Model) && !IsNanoBananaImageModel(r.Model) &&
 		r.AspectRatio != "" && !ReplicateAllowedAspectRatios[r.AspectRatio] {
@@ -859,6 +893,9 @@ func (r *Request) validateTTS() error {
 	case IsTTSGeminiModel(r.Model):
 		if r.Provider != ProviderReplicate {
 			return fmt.Errorf("model %q is only supported with provider replicate", r.Model)
+		}
+		if IsGemini38TTSModel(r.Model) {
+			return errors.New("Gemini 3.8 TTS requires -provider openrouter")
 		}
 		if r.Voice != "" && !GeminiTTSVoices[r.Voice] {
 			return fmt.Errorf("voice must be one of %s, got %q", SortedNames(GeminiTTSVoices), r.Voice)
@@ -1278,6 +1315,12 @@ func SeedanceAspectRatiosFor(model string) map[string]bool {
 // first frame on top of their own model-aware reference cap, and validate
 // that themselves.
 func MaxInputImagesFor(model string) int {
+	if IsFlux3ImageModel(model) {
+		return 10
+	}
+	if matchesReplicateModel(model, NanoBanana21ImageModel) {
+		return 14
+	}
 	if IsSeedanceModel(model) {
 		return 1 + SeedanceLimitsFor(model).MaxImages
 	}
@@ -1569,7 +1612,7 @@ func IsVideoModel(model string) bool {
 // IsMinimaxVideoModel reports whether the resolved provider model is MiniMax's
 // H3 multimodal video model, served by Replicate.
 func IsMinimaxVideoModel(model string) bool {
-	model = strings.TrimSpace(strings.ToLower(model))
+	model = canonicalModel(model)
 	switch model {
 	case MinimaxVideoModel:
 		return true
@@ -1581,7 +1624,7 @@ func IsMinimaxVideoModel(model string) bool {
 // Grok Imagine Video model, served by the x.ai API (provider "xai"). This is
 // distinct from the Replicate-hosted "xai/grok-imagine-video-1.5" wrapper.
 func IsXaiVideoModel(model string) bool {
-	return strings.TrimSpace(strings.ToLower(model)) == DefaultXaiVideoModel
+	return canonicalModel(model) == DefaultXaiVideoModel
 }
 
 // IsSeedanceModel reports whether the resolved provider model is any ByteDance
@@ -1607,7 +1650,7 @@ func IsSeedance20Model(model string) bool {
 // IsGrokImagineVideoModel reports whether the resolved provider model is xAI's
 // Grok Imagine Video image-to-video model.
 func IsGrokImagineVideoModel(model string) bool {
-	model = strings.TrimSpace(strings.ToLower(model))
+	model = canonicalModel(model)
 	switch model {
 	case GrokImagineVideoModel:
 		return true
@@ -1642,7 +1685,7 @@ func IsFluxImageModel(model string) bool {
 // IsNanoBananaImageModel reports whether the resolved provider model is Google
 // Nano Banana 2.
 func IsNanoBananaImageModel(model string) bool {
-	return matchesReplicateModel(model, NanoBananaImageModel)
+	return matchesReplicateModel(model, NanoBananaImageModel) || matchesReplicateModel(model, NanoBanana21ImageModel)
 }
 
 // IsTopazUpscaleModel reports whether the resolved provider model is Topaz
@@ -1692,10 +1735,10 @@ func IsTTSSpeechModel(model string) bool {
 }
 
 // IsTTSGeminiModel reports whether the resolved provider model is Google's
-// Gemini 3.1 Flash TTS (google/gemini-3.1-flash-tts), the default TTS model:
+// Gemini TTS family (3.1 via Replicate, 3.8 via OpenRouter):
 // an enum voice plus a natural-language style prompt (-model tts).
 func IsTTSGeminiModel(model string) bool {
-	return matchesReplicateModel(model, TTSGeminiModel)
+	return matchesReplicateModel(model, TTSGeminiModel) || IsGemini38TTSModel(model)
 }
 
 // IsTTSElevenLabsModel reports whether the resolved provider model is
@@ -1724,7 +1767,7 @@ func IsOpenAITTSModel(model string) bool {
 // ElevenLabs TTS model id starts with "eleven_"; a non-TTS one (a voice
 // changer) is left for the API to reject.
 func IsElevenLabsDirectTTSModel(model string) bool {
-	m := strings.TrimSpace(strings.ToLower(model))
+	m := canonicalModel(model)
 	return strings.HasPrefix(m, "eleven_") && len(m) > len("eleven_") && !strings.Contains(m, "/")
 }
 
@@ -1759,7 +1802,7 @@ func IsAudioModel(model string) bool {
 // ":version" pin. Case- and whitespace-insensitive. Never substring-match a
 // model name: "black-forest-labs/flux-2-pro-evil/x" must not match.
 func matchesReplicateModel(model, base string) bool {
-	model = strings.TrimSpace(strings.ToLower(model))
+	model = canonicalModel(model)
 	return model == base || strings.HasPrefix(model, base+":")
 }
 
@@ -1768,7 +1811,7 @@ func matchesReplicateModel(model, base string) bool {
 // and return a transparent PNG instead of generating new pixels from a
 // prompt, so they need a different validation and request-building path.
 func IsSegmentationModel(model string) bool {
-	model = strings.TrimSpace(strings.ToLower(model))
+	model = canonicalModel(model)
 	switch model {
 	case "bria/remove-background":
 		return true
@@ -1804,6 +1847,9 @@ func AutoDetectProvider(getenv func(string) string) string {
 	}
 	if getenv("REPLICATE_API_TOKEN") != "" {
 		return ProviderReplicate
+	}
+	if getenv("OPENROUTER_API_KEY") != "" {
+		return ProviderOpenRouter
 	}
 	return ""
 }

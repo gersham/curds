@@ -20,6 +20,7 @@ type providerModelSpec struct {
 // providerModels is the single table of per-provider defaults and supported
 // models. Keep in sync with config.builtinModels and the PROVIDERS help text.
 var providerModels = map[string]providerModelSpec{
+	ProviderOpenRouter: {Default: "openai/gpt-image-2.5-flare", Supported: openRouterModelNames()},
 	ProviderOpenAI: {
 		Default: DefaultOpenAIModel,
 		Supported: []string{
@@ -53,6 +54,7 @@ var providerModels = map[string]providerModelSpec{
 	ProviderReplicate: {
 		Default: DefaultReplicateModel,
 		Supported: []string{
+			"gpt-image-2.5", "gpt-image-2.5-sunburst", "sunburst", "nano-banana-2.1", "flux-3", "tts-gemini-3.1",
 			"gpt-image-2",
 			"flux-2-pro",
 			"nano-banana-2",
@@ -76,6 +78,8 @@ var providerModels = map[string]providerModelSpec{
 		},
 		aliases: []string{
 			DefaultReplicateModel,
+			ReplicateGPTImage2Model, ReplicateGPTImage25SunburstModel,
+			Flux3ImageModel, NanoBanana21ImageModel,
 			FluxImageModel,
 			NanoBananaImageModel,
 			Seedance25VideoModel,
@@ -143,6 +147,10 @@ func modelCompatible(provider, model string) bool {
 	spec, ok := providerModels[provider]
 	if !ok {
 		return false
+	}
+	if provider == ProviderOpenRouter {
+		_, ok := OpenRouterModel(model)
+		return ok
 	}
 	m := strings.TrimSpace(strings.ToLower(model))
 	if m == "" {

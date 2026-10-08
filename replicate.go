@@ -229,6 +229,9 @@ func buildReplicateInput(req *Request) (map[string]any, error) {
 	if IsUpscaleModel(req.Model) {
 		return buildReplicateUpscaleInput(req)
 	}
+	if IsFlux3ImageModel(req.Model) {
+		return buildReplicateFlux3Input(req)
+	}
 	if IsFluxImageModel(req.Model) {
 		return buildReplicateFluxInput(req)
 	}
@@ -243,6 +246,13 @@ func buildReplicateInput(req *Request) (map[string]any, error) {
 		"output_format":    req.OutputFormat,
 		"background":       req.Background,
 		"moderation":       req.Moderation,
+	}
+	if IsGPTImage25Model(req.Model) {
+		input["aspect_ratio"] = req.replicateGPT25Size()
+		input["output_compression"] = req.OutputCompression
+		if req.User != "" {
+			input["user_id"] = req.User
+		}
 	}
 	if req.ReplicateBYOKey != "" {
 		input["openai_api_key"] = req.ReplicateBYOKey
@@ -1081,4 +1091,20 @@ func formatErr(e any) string {
 	}
 	b, _ := json.Marshal(e)
 	return string(b)
+}
+
+// FLUX.3 uses tiered resolution and an images array, unlike FLUX.2 Pro.
+func buildReplicateFlux3Input(req *Request) (map[string]any, error) {
+	input := map[string]any{"prompt": req.Prompt, "aspect_ratio": req.AspectRatio, "resolution": Flux3Resolution(req.ImageResolution), "output_format": replicateImageFormat(req.OutputFormat)}
+	if req.OutputFormat != "png" {
+		input["output_quality"] = req.OutputCompression
+	}
+	if len(req.InputImages) > 0 {
+		refs, err := encodeMediaAsDataURLs(req.InputImages)
+		if err != nil {
+			return nil, err
+		}
+		input["images"] = refs
+	}
+	return input, nil
 }

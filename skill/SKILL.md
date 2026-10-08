@@ -1,6 +1,6 @@
 ---
 name: curds
-description: Use for `$curds`, explicit curds CLI requests, or when the user wants the local `curds` CLI to generate images, edit/reference images, create videos, generate music, sound effects, or spoken audio (text to speech), remove image backgrounds, or upscale images through OpenAI, Replicate, or ElevenLabs.
+description: Use for `$curds`, explicit curds CLI requests, or when the user wants the local `curds` CLI to generate images, edit/reference images, create videos, generate music, sound effects, or spoken audio (text to speech), remove image backgrounds, or upscale images through OpenAI, OpenRouter, Replicate, or ElevenLabs.
 model: haiku
 ---
 
@@ -20,19 +20,23 @@ the generation prompt — do not rewrite it, expand scope, or launch extra jobs.
   requested or clearly appropriate.
 - Never print, paste, commit, or summarize API tokens. Auth resolves from
   `~/.config/curds/config.toml` (or `$CURDS_CONFIG`), `.env`, or
-  `OPENAI_API_KEY`/`REPLICATE_API_TOKEN`/`ELEVENLABS_API_KEY`; only pass `-token` when the user
+  `OPENAI_API_KEY`/`OPENROUTER_API_KEY`/`REPLICATE_API_TOKEN`/`ELEVENLABS_API_KEY`; only pass `-token` when the user
   explicitly provides or authorizes one, and don't inspect config/`.env` files
   without a clear auth-debugging need.
-- Provider: `-provider openai` for image generation and edits (`gpt-image-2.5`,
+- Provider: omit `-provider` normally: curds picks a native key first,
+  then Replicate, then OpenRouter for the requested model. For
+  `tts-elevenlabs`, prefer direct v4, then OpenRouter v4, then Replicate v3.
+  `tts` prefers Gemini 3.8 on OpenRouter, then 3.1 on Replicate. An explicit
+  provider (or config `provider`) pins the route. Use `-provider openai` for masked edits (`gpt-image-2.5`,
   OpenAI id `gpt-image-2.5-flare` — fast everyday 2.5, more size options,
   no polling). `-model gpt-image-2.5-sunburst` (alias `sunburst`) is the
   larger 2.5 model for higher quality. `-model gpt-image-2` selects the
   previous generation.
   `-provider xai` without `-model` selects native `grok-imagine-video`. For ordinary `.mp4`
-  video omit `-provider`/`-model`; curds defaults to Replicate
-  `bytedance/seedance-2.5` (480p/720p, up to 30s, up to 30 reference images).
+  video omit `-provider`/`-model`; curds defaults to
+  `bytedance/seedance-2.5` through Replicate, then OpenRouter (480p/720p, up to 30s, up to 30 reference images).
   Use `-model` for the Replicate alternatives —
-  `flux-2-pro` / `nano-banana-2` (images), `seedance-2` (1080p), `kling-v3` /
+  `flux-3` / `nano-banana-2.1` (images; older `flux-2-pro` / `nano-banana-2` remain selectable), `seedance-2` (1080p), `kling-v3` /
   `minimax-h3` (video), `remove-bg`, `upscale`, `upscale-esrgan`,
   `upscale-pro`, plus the talking-head pair
   `kling-avatar` (one portrait + `-audio`) and `lipsync` (`-input-video` +
@@ -43,14 +47,17 @@ the generation prompt — do not rewrite it, expand scope, or launch extra jobs.
   exact `-duration`), `-model music-vocal` (MiniMax Music 2.6, songs; add
   `-lyrics`), `-model sfx` (Stable Audio 2.5, sound effects and ambience).
   Audio output is `mp3`, or `wav` when `-output` ends in `.wav`; an audio
-  format without an audio model is rejected. Audio models are Replicate-only
-  and need a prompt (`music-vocal` also accepts lyrics alone).
-- Text to speech: `-model tts` (Gemini 3.1 Flash TTS, the default; enum
+  format without an audio model is rejected. Music uses ElevenLabs direct
+  when configured, otherwise Replicate; music-vocal and sfx require Replicate.
+  These models need a prompt (`music-vocal` also accepts lyrics alone).
+- Text to speech: `-model tts` (Gemini 3.8 on OpenRouter, 3.1 on Replicate; enum
   `-voice`, default Kore, plus `-instructions` for the style prompt),
   `-model tts-minimax` (MiniMax Speech 2.8 HD; free-form `-voice`, plus
   `-emotion` / `-speed` / `-pitch`), `-model tts-elevenlabs`
-  (ElevenLabs v3; `-stability` / `-style`, enum `-voice` — the text is read
-  verbatim, so bracketed markers are spoken aloud), `-model tts-openai` /
+  (v4 via direct ElevenLabs, then OpenRouter; v3 via Replicate only as a
+  fallback or when explicitly selected). Only the Replicate
+  route reads bracketed markers aloud; direct/OpenRouter interpret audio tags.
+  `-model tts-openai` /
   `-model tts-1-hd` (OpenAI speech; enum `-voice`, and `-instructions` on
   `tts-openai` only). Read the text from `-prompt` or stdin. Gemini and
   ElevenLabs return wav/mp3 respectively and curds transcodes to the
@@ -66,21 +73,30 @@ the generation prompt — do not rewrite it, expand scope, or launch extra jobs.
   Find a voice with `curds voices`. `-provider replicate` forces the
   Replicate route.
 
+- OpenRouter: configure `OPENROUTER_API_KEY` or `[tokens] openrouter`.
+  GPT Image 2.5/2, FLUX.2/3, Nano Banana 2/2.1, Seedance 2.5/2, Kling 3.0,
+  MiniMax H3, Grok video, Gemini/MiniMax TTS, and ElevenLabs v4 are mapped.
+  OpenRouter alone does not cover music, sfx, avatars/lip-sync, background
+  removal, or upscaling; those need Replicate (music also uses direct
+  ElevenLabs). OpenRouter + Replicate covers every generation type; adding
+  ElevenLabs provides account voices and direct music/v4. OpenAI speech and
+  masked edits still need OpenAI. See reference.md for route limits.
+
 ## Commands
 
 ```bash
 # Image
-curds -no-tui -provider openai -aspect-ratio 16:9 -quality high -prompt "$PROMPT" -output "$OUT"
+curds -no-tui -aspect-ratio 16:9 -quality high -prompt "$PROMPT" -output "$OUT"
 
 # Edit / compose with reference images (comma-separated or repeated, max 16)
-curds -no-tui -provider openai -input-image ref1.png,ref2.png -prompt "$PROMPT" -output "$OUT"
+curds -no-tui -input-image ref1.png,ref2.png -prompt "$PROMPT" -output "$OUT"
 
 # Video (default model Seedance 2.5; seed from a still with -input-image)
 curds -no-tui -input-image still.webp -prompt "$PROMPT" -aspect-ratio 16:9 -video-duration 5 -video-resolution 720p -output "$OUT.mp4"
 
-# Cheap/fast image alternative (FLUX.2 [pro]) or 4K composite (Nano Banana 2)
-curds -no-tui -model flux-2-pro -aspect-ratio 16:9 -image-resolution 2mp -prompt "$PROMPT" -output "$OUT.png"
-curds -no-tui -model nano-banana-2 -image-resolution 4k -input-image a.png,b.png -prompt "$PROMPT" -output "$OUT.png"
+# FLUX.3 or Nano Banana 2.1; old version keys remain available
+curds -no-tui -model flux-3 -aspect-ratio 16:9 -image-resolution 2k -prompt "$PROMPT" -output "$OUT.png"
+curds -no-tui -model nano-banana-2.1 -image-resolution 4k -input-image a.png,b.png -prompt "$PROMPT" -output "$OUT.png"
 
 # Music / sound effects (mp3 by default; .wav when -output ends .wav)
 curds -no-tui -model music -duration 45 -prompt "$PROMPT" -output "$OUT.mp3"

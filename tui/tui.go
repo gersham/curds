@@ -157,6 +157,7 @@ func RunTokenCapture(d Defaults) (*TokenCaptured, error) {
 				Description("Which provider should I use?").
 				Options(
 					huh.NewOption("OpenAI (direct)", "openai"),
+					huh.NewOption("OpenRouter", "openrouter"),
 					huh.NewOption("Replicate", "replicate"),
 					huh.NewOption("xAI (Grok Imagine Video)", "xai"),
 				).
@@ -205,6 +206,7 @@ type SettingsValues struct {
 	OutputCompression int
 	OpenAIToken       string
 	ReplicateToken    string
+	OpenRouterToken   string
 	Quality           string
 	AspectRatio       string
 	Background        string
@@ -256,6 +258,7 @@ type settingsFormValues struct {
 	OutputCompression string
 	OpenAIToken       string
 	ReplicateToken    string
+	OpenRouterToken   string
 	Quality           string
 	AspectRatio       string
 	Background        string
@@ -689,6 +692,7 @@ func (m model) openSettings() (model, tea.Cmd) {
 		OutputCompression: fmt.Sprintf("%d", m.settings.OutputCompression),
 		OpenAIToken:       m.settings.OpenAIToken,
 		ReplicateToken:    m.settings.ReplicateToken,
+		OpenRouterToken:   m.settings.OpenRouterToken,
 		Quality:           m.settings.Quality,
 		AspectRatio:       m.settings.AspectRatio,
 		Background:        m.settings.Background,
@@ -718,6 +722,7 @@ func (m *model) applySettings() error {
 		OutputFormat:    v.OutputFormat,
 		OpenAIToken:     v.OpenAIToken,
 		ReplicateToken:  v.ReplicateToken,
+		OpenRouterToken: v.OpenRouterToken,
 		Quality:         v.Quality,
 		AspectRatio:     v.AspectRatio,
 		Background:      v.Background,
@@ -781,7 +786,8 @@ func buildSettingsForm(v *settingsFormValues) *huh.Form {
 				Description("Which backend curds should call by default.").
 				Options(
 					huh.NewOption("Auto-detect from tokens", ""),
-					huh.NewOption("OpenAI direct (recommended)", "openai"),
+					huh.NewOption("OpenAI direct", "openai"),
+					huh.NewOption("OpenRouter", "openrouter"),
 					huh.NewOption("Replicate", "replicate"),
 					huh.NewOption("xAI (Grok Imagine Video)", "xai"),
 				).
@@ -827,6 +833,7 @@ func buildSettingsForm(v *settingsFormValues) *huh.Form {
 				Options(
 					huh.NewOption("auto", "auto"),
 					huh.NewOption("opaque", "opaque"),
+					huh.NewOption("transparent (GPT Image 2.5)", "transparent"),
 				).
 				Value(&v.Background),
 			huh.NewSelect[string]().
@@ -845,6 +852,10 @@ func buildSettingsForm(v *settingsFormValues) *huh.Form {
 				Title("Replicate API token").
 				EchoMode(huh.EchoModePassword).
 				Value(&v.ReplicateToken),
+			huh.NewInput().
+				Title("OpenRouter API token").
+				EchoMode(huh.EchoModePassword).
+				Value(&v.OpenRouterToken),
 			huh.NewConfirm().
 				Title("Save settings?").
 				Description("Writes to ~/.config/curds/config.toml and applies immediately.").

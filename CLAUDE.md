@@ -5,9 +5,11 @@ project-local context. Keep it short and load-bearing.
 
 ## What this repo is
 
-A Go CLI + library for generating images via OpenAI's gpt-image-2.5 (direct;
-Flare default, Sunburst via `-model gpt-image-2.5-sunburst`),
-plus images/videos via Replicate-hosted models (FLUX.2 [pro], Nano Banana 2,
+A Go CLI + library for generating images. The default image model is
+Nano Banana 2.1 (`nano-banana-2.1`). GPT Image 2.5 Flare remains selectable
+with `-model gpt-image-2.5`, and it is what `-provider openai` uses when
+`-model` is omitted. Sunburst is `-model gpt-image-2.5-sunburst`.
+Also generates images/videos via Replicate-hosted models (FLUX.2 [pro], Nano Banana 2,
 Seedance 2.5, Kling 3.0, MiniMax H3, Grok Imagine Video 1.5), music and sound
 effects via `elevenlabs/music` (-model music), `minimax/music-2.6`
 (-model music-vocal, alias minimax-music) and `stability-ai/stable-audio-2.5`
@@ -309,9 +311,17 @@ existed still resolve the key instead of passing it through raw.
 - `~/Desktop/curds/<ms>.<format>` — default output dir, auto-created
 - `.env` in cwd — read-only, optional
 
+## Image default (v0.20261010.0)
+
+A new config, and an empty `default_model`, uses `nano-banana-2.1`.
+Replicate's table default is `google/nano-banana-2.1`. OpenRouter's is
+`google/gemini-nano-banana-2.1`. OpenAI's table default stays
+`gpt-image-2.5-flare`. An existing config file keeps the `default_model`
+it already sets. `nano-banana-2` is not redirected.
+
 ## Model refresh (v0.8.0)
 
-Flare remains the image default on OpenAI, Replicate and OpenRouter. The
+As of v0.8.0, Flare was the image default on OpenAI, Replicate and OpenRouter. The
 Replicate 2.5 wrapper has model-aware size validation (`ReplicateGPT25Sizes`),
 compression and user_id; the old GPT Image 2 wrapper keeps its narrower ratio
 contract. GPT Image 2.5 supports transparent PNG/WebP output.

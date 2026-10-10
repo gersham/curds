@@ -28,7 +28,7 @@ const DefaultTOML = `# Curds image/video-generation config.
 provider = ""
 
 # Default model key (looked up in [models.<key>] below).
-default_model = "gpt-image-2.5"
+default_model = "nano-banana-2.1"
 
 # Video model key used when output is mp4 and -model is omitted. Seedance 2.5
 # leads on reference handling (30 images, 10 videos, 10 audios), multi-scene
@@ -69,8 +69,8 @@ number_of_images = 1
 # Models. Each entry maps a logical key (used with -model) to the
 # provider-specific model identifier. Add more as you go.
 
-# gpt-image-2.5 Flare via the OpenAI Image API. The default: -model gpt-image-2.5
-# resolves to the gpt-image-2.5-flare id. Fast everyday 2.5.
+# gpt-image-2.5 Flare. -model gpt-image-2.5 resolves to the
+# gpt-image-2.5-flare id. Fast everyday 2.5, and OpenAI's own default.
 [models.gpt-image-2.5]
 openai_name = "gpt-image-2.5-flare"
 replicate_name = "openai/gpt-image-2.5-flare"
@@ -108,7 +108,7 @@ openrouter_name = "black-forest-labs/flux.2-pro"
 replicate_name = "google/nano-banana-2"
 openrouter_name = "google/gemini-3.1-flash-image"
 
-# Nano Banana 2.1 is the current Google image/editing version. The older
+# Nano Banana 2.1 is the default image model. The older
 # nano-banana-2 key remains pinned to that version.
 [models.nano-banana-2.1]
 replicate_name = "google/nano-banana-2.1"
@@ -383,7 +383,7 @@ func LoadOrCreateAt(path string) (*Config, bool, error) {
 // rest of the program can rely on them.
 func (c *Config) applyZeroDefaults() {
 	if c.DefaultModel == "" {
-		c.DefaultModel = "gpt-image-2.5"
+		c.DefaultModel = "nano-banana-2.1"
 	}
 	if c.DefaultVideoModel == "" {
 		c.DefaultVideoModel = "seedance-2.5"

@@ -590,6 +590,7 @@ func TestReplicateProviderHappyPath(t *testing.T) {
 	res, err := c.Generate(context.Background(), &Request{
 		Provider:     ProviderReplicate,
 		Token:        "rtok",
+		Model:        ReplicateGPTImage25Model,
 		Prompt:       "a fox",
 		AspectRatio:  "3:2",
 		NumImages:    1,
@@ -646,6 +647,7 @@ func TestReplicateProviderPolls(t *testing.T) {
 	res, err := c.Generate(context.Background(), &Request{
 		Provider:     ProviderReplicate,
 		Token:        "tk",
+		Model:        ReplicateGPTImage25Model,
 		Prompt:       "x",
 		AspectRatio:  "1:1",
 		NumImages:    1,
@@ -2029,6 +2031,7 @@ func TestReplicateProviderFailedStatus(t *testing.T) {
 	_, err := c.Generate(context.Background(), &Request{
 		Provider:     ProviderReplicate,
 		Token:        "tk",
+		Model:        ReplicateGPTImage25Model,
 		Prompt:       "x",
 		AspectRatio:  "1:1",
 		NumImages:    1,

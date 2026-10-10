@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20261010.0
+
+- Make `nano-banana-2.1` the default image model. Replicate uses
+  `google/nano-banana-2.1` and OpenRouter uses
+  `google/gemini-nano-banana-2.1`. `-model gpt-image-2.5` still selects
+  Flare, and `-provider openai` without `-model` still uses Flare.
+- An existing config file keeps its `default_model`. A new config, or an
+  empty `default_model`, uses `nano-banana-2.1`.
+
 ## 0.20261008.0
 
 - Switch to Go-compatible calendar versions: `v0.YYYYMMDD.N`, using the UTC

@@ -1,8 +1,8 @@
 // Package curds generates images and videos via generation providers.
 //
 // Supported providers:
-//   - openai     (direct OpenAI Image API; default model gpt-image-2.5-flare)
-//   - replicate  (Replicate-hosted models; default openai/gpt-image-2.5-flare)
+//   - openai     (direct OpenAI Image API; its own default is gpt-image-2.5-flare)
+//   - replicate  (Replicate-hosted models; default google/nano-banana-2.1)
 //   - xai        (native xAI video API; model grok-imagine-video)
 //   - elevenlabs (direct ElevenLabs API; text to speech and music)
 //
@@ -31,10 +31,12 @@ const (
 	ProviderXai        = "xai"
 	ProviderElevenLabs = "elevenlabs"
 
-	DefaultReplicateModel = ReplicateGPTImage25Model
+	DefaultReplicateModel = NanoBanana21ImageModel
 	DefaultOpenAIModel    = GPTImage25Model
 
-	// GPTImage25Model is GPT Image 2.5 Flare, the default image model.
+	// GPTImage25Model is GPT Image 2.5 Flare. It is the OpenAI provider's
+	// image default, used for -model gpt-image-2.5 and when -provider openai
+	// is set without a model. The CLI default image model is Nano Banana 2.1.
 	// Fast everyday 2.5. Same request surface as gpt-image-2 on
 	// /v1/images/generations and /v1/images/edits (model, prompt, n, size,
 	// quality, background, moderation, output_format, output_compression,

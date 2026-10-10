@@ -1,6 +1,6 @@
 # Curds CLI — full parameter reference
 
-Written from `curds --help` for version `0.20261008.0`; if the installed help text
+Written from `curds --help` for version `0.20261010.0`; if the installed help text
 differs, prefer the current `curds --help` output.
 
 Release tags use `v0.YYYYMMDD.N` (UTC date, then same-day revision starting
@@ -98,12 +98,15 @@ first/last-frame image-to-video, or reference-guided.
   `-reference-audio` (≤3).
 - No `-seed` and no `-no-audio`. Audio is stripped automatically.
 
-## Alternative image models (only when the user asks, or for cost)
+## Image models
 
-`gpt-image-2.5` via `-provider openai` is the default image model (OpenAI id
-`gpt-image-2.5-flare`, fast everyday 2.5). `-model gpt-image-2.5-sunburst`
-(alias `sunburst`) is GPT Image 2.5 Sunburst, the larger 2.5 model.
-`-model gpt-image-2` picks the previous generation.
+`nano-banana-2.1` is the default image model (Replicate
+`google/nano-banana-2.1`, OpenRouter `google/gemini-nano-banana-2.1`;
+1k/2k/4k, PNG or JPEG, up to 14 `-input-image` references). `nano-banana-2`
+stays pinned to 2. `-model gpt-image-2.5` selects Flare (OpenAI id
+`gpt-image-2.5-flare`). `-provider openai` without `-model` also uses Flare.
+`-model gpt-image-2.5-sunburst` (alias `sunburst`) is GPT Image 2.5 Sunburst,
+the larger 2.5 model. `-model gpt-image-2` picks the previous generation.
 They take the same size, quality (`low` / `medium` / `high` / `xhigh` /
 `max` / `auto`), background, moderation, and output-format
 parameters as `gpt-image-2`. Two Replicate models
@@ -435,9 +438,9 @@ WAV output uses ffmpeg, or keeps an `.mp3` extension if ffmpeg is absent.
 
 ## New explicit models (0.8.0)
 
-- `nano-banana-2.1`: Replicate `google/nano-banana-2.1`, OpenRouter
-  `google/gemini-nano-banana-2.1`; 14 `-input-image` references, 1k/2k/4k,
-  PNG/JPEG. `nano-banana-2` stays pinned to 2.
+- `nano-banana-2.1`: the default image model. Replicate `google/nano-banana-2.1`,
+  OpenRouter `google/gemini-nano-banana-2.1`; 14 `-input-image` references,
+  1k/2k/4k, PNG/JPEG. `nano-banana-2` stays pinned to 2.
 - `flux-3`: `black-forest-labs/flux-3-image` on both providers; 10 references,
   `-image-resolution 768sq|1k|1.5k|2k|4k`, PNG/JPEG/WebP. No `-size`, mask,
   or seed. `flux-2-pro` retains its megapixel/pixel contract.

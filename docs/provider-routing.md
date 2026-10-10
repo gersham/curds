@@ -35,7 +35,7 @@ models.
 | Image generation / reference edits | `gpt-image-2` | OpenAI → Replicate → OpenRouter | `openai/gpt-image-2` |
 | Image generation / reference edits | `flux-2-pro` | Replicate → OpenRouter | `black-forest-labs/flux.2-pro` |
 | Image generation / reference edits | `nano-banana-2` | Replicate → OpenRouter | `google/gemini-3.1-flash-image` |
-| Image generation / reference edits | `nano-banana-2.1` | Replicate → OpenRouter | `google/gemini-nano-banana-2.1` |
+| Image generation / reference edits | `nano-banana-2.1` (default image) | Replicate → OpenRouter | `google/gemini-nano-banana-2.1` |
 | Image generation / reference edits | `flux-3` | Replicate → OpenRouter | `black-forest-labs/flux-3-image` |
 | Video | `seedance-2.5` | Replicate → OpenRouter | `bytedance/seedance-2.5` |
 | Video | `seedance-2` | Replicate → OpenRouter | `bytedance/seedance-2.0` |

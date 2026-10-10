@@ -27,16 +27,19 @@ the generation prompt — do not rewrite it, expand scope, or launch extra jobs.
   then Replicate, then OpenRouter for the requested model. For
   `tts-elevenlabs`, prefer direct v4, then OpenRouter v4, then Replicate v3.
   `tts` prefers Gemini 3.8 on OpenRouter, then 3.1 on Replicate. An explicit
-  provider (or config `provider`) pins the route. Use `-provider openai` for masked edits (`gpt-image-2.5`,
-  OpenAI id `gpt-image-2.5-flare` — fast everyday 2.5, more size options,
-  no polling). `-model gpt-image-2.5-sunburst` (alias `sunburst`) is the
-  larger 2.5 model for higher quality. `-model gpt-image-2` selects the
-  previous generation.
+  provider (or config `provider`) pins the route. The default image model is
+  `nano-banana-2.1` (Replicate `google/nano-banana-2.1`, then OpenRouter
+  `google/gemini-nano-banana-2.1`). Use `-model gpt-image-2.5` for Flare, and
+  `-provider openai` for masked edits (`gpt-image-2.5`, OpenAI id
+  `gpt-image-2.5-flare` — fast everyday 2.5, more size options, no polling).
+  `-provider openai` without `-model` also uses Flare. `-model gpt-image-2.5-sunburst`
+  (alias `sunburst`) is the larger 2.5 model for higher quality. `-model gpt-image-2`
+  selects the previous generation.
   `-provider xai` without `-model` selects native `grok-imagine-video`. For ordinary `.mp4`
   video omit `-provider`/`-model`; curds defaults to
   `bytedance/seedance-2.5` through Replicate, then OpenRouter (480p/720p, up to 30s, up to 30 reference images).
-  Use `-model` for the Replicate alternatives —
-  `flux-3` / `nano-banana-2.1` (images; older `flux-2-pro` / `nano-banana-2` remain selectable), `seedance-2` (1080p), `kling-v3` /
+  Use `-model` for the other image and video choices —
+  `flux-3` (older `flux-2-pro` / `nano-banana-2` remain selectable), `seedance-2` (1080p), `kling-v3` /
   `minimax-h3` (video), `remove-bg`, `upscale`, `upscale-esrgan`,
   `upscale-pro`, plus the talking-head pair
   `kling-avatar` (one portrait + `-audio`) and `lipsync` (`-input-video` +
@@ -85,10 +88,13 @@ the generation prompt — do not rewrite it, expand scope, or launch extra jobs.
 ## Commands
 
 ```bash
-# Image
-curds -no-tui -aspect-ratio 16:9 -quality high -prompt "$PROMPT" -output "$OUT"
+# Image (default model nano-banana-2.1; PNG or JPEG, optional -image-resolution 1k/2k/4k)
+curds -no-tui -aspect-ratio 16:9 -prompt "$PROMPT" -output "$OUT"
 
-# Edit / compose with reference images (comma-separated or repeated, max 16)
+# GPT Image 2.5 Flare when asked
+curds -no-tui -model gpt-image-2.5 -aspect-ratio 16:9 -quality high -prompt "$PROMPT" -output "$OUT"
+
+# Edit / compose with reference images (comma-separated or repeated; 14 on nano-banana-2.1, 16 on gpt-image-2.5)
 curds -no-tui -input-image ref1.png,ref2.png -prompt "$PROMPT" -output "$OUT"
 
 # Video (default model Seedance 2.5; seed from a still with -input-image)

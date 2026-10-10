@@ -20,7 +20,7 @@ type providerModelSpec struct {
 // providerModels is the single table of per-provider defaults and supported
 // models. Keep in sync with config.builtinModels and the PROVIDERS help text.
 var providerModels = map[string]providerModelSpec{
-	ProviderOpenRouter: {Default: "openai/gpt-image-2.5-flare", Supported: openRouterModelNames()},
+	ProviderOpenRouter: {Default: "google/gemini-nano-banana-2.1", Supported: openRouterModelNames()},
 	ProviderOpenAI: {
 		Default: DefaultOpenAIModel,
 		Supported: []string{

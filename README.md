@@ -4,8 +4,11 @@
 
 ![curds in action](docs/curds-preview.png)
 
-Generate images from the command line via OpenAI's gpt-image-2.5 (direct or
-through OpenRouter), or images/videos/music/speech via Replicate-hosted models such as
+Generate images from the command line. The default image model is Nano Banana
+2.1 (`nano-banana-2.1`; Replicate `google/nano-banana-2.1`, OpenRouter
+`google/gemini-nano-banana-2.1`). GPT Image 2.5 Flare stays available with
+`-model gpt-image-2.5` (direct OpenAI, Replicate, or OpenRouter). Also generates
+images/videos/music/speech via Replicate-hosted models such as
 Seedance 2.5 and Grok Imagine Video 1.5 (video), Kling 3.0, ElevenLabs Music
 (`-model music`), MiniMax Music 2.6 (`-model music-vocal`), Stable Audio 2.5
 (`-model sfx`) for sound effects, Gemini 3.1 Flash TTS (`-model tts`),
@@ -71,7 +74,7 @@ day would be `v0.20261008.1`. The `v0` prefix keeps the current Go module path
 compatible with Go's version rules.
 
 ```bash
-go install github.com/gersham/curds/cmd/curds@v0.20261008.0
+go install github.com/gersham/curds/cmd/curds@v0.20261010.0
 curds -version
 ```
 
@@ -207,8 +210,8 @@ apply; see the [complete model mappings and route limits](docs/provider-routing.
 | Provider  | Default model         | Endpoint                                                     |
 |-----------|-----------------------|--------------------------------------------------------------|
 | openai    | `gpt-image-2.5` (`gpt-image-2.5-flare`; Sunburst via `-model gpt-image-2.5-sunburst`); speech: `gpt-4o-mini-tts` (`-model tts-openai`), `tts-1-hd` | `/v1/images/generations` (or `/v1/images/edits` with `-input-image`); `/v1/audio/speech` for TTS |
-| openrouter | image: `openai/gpt-image-2.5-flare`; mapped image, video, and speech models, including ElevenLabs v4 | `POST /api/v1/images`, `POST /api/v1/videos` + polling/content, `POST /api/v1/audio/speech` |
-| replicate | image: `openai/gpt-image-2.5-flare`; video: `bytedance/seedance-2.5` (`bytedance/seedance-2.0` via `-model seedance-2`; talking heads: `kwaivgi/kling-avatar-v2`, `sync/lipsync-2-pro`); audio: `elevenlabs/music`, `minimax/music-2.6`, `stability-ai/stable-audio-2.5`; speech: `google/gemini-3.1-flash-tts`, `minimax/speech-2.8-hd`, `elevenlabs/v3`; upscale: `prunaai/p-image-upscale`, `nightmareai/real-esrgan`, `topazlabs/image-upscale` | `/v1/models/<owner>/<name>/predictions` (sync via `Prefer: wait`); `curds run` posts raw inputs to the same endpoint |
+| openrouter | image: `google/gemini-nano-banana-2.1`; mapped image, video, and speech models, including ElevenLabs v4 | `POST /api/v1/images`, `POST /api/v1/videos` + polling/content, `POST /api/v1/audio/speech` |
+| replicate | image: `google/nano-banana-2.1`; video: `bytedance/seedance-2.5` (`bytedance/seedance-2.0` via `-model seedance-2`; talking heads: `kwaivgi/kling-avatar-v2`, `sync/lipsync-2-pro`); audio: `elevenlabs/music`, `minimax/music-2.6`, `stability-ai/stable-audio-2.5`; speech: `google/gemini-3.1-flash-tts`, `minimax/speech-2.8-hd`, `elevenlabs/v3`; upscale: `prunaai/p-image-upscale`, `nightmareai/real-esrgan`, `topazlabs/image-upscale` | `/v1/models/<owner>/<name>/predictions` (sync via `Prefer: wait`); `curds run` posts raw inputs to the same endpoint |
 | xai       | video: `grok-imagine-video` | `POST /v1/videos/generations` + `GET /v1/videos/{request_id}` (async polling) |
 | elevenlabs | speech: `eleven_v4` (`-tts-model` to change); music: `music_v2_5`. Picked automatically for `-model tts-elevenlabs` / `-model music` when an elevenlabs token resolves | `POST /v1/text-to-speech/{voice_id}`, `POST /v1/music`; `curds voices` reads `GET /v2/voices` and `GET /v1/shared-voices` |
 
@@ -237,11 +240,13 @@ curds -input-image lounge.png -mask mask.png \
 
 ## Image models
 
-Flare remains the default (`gpt-image-2.5`). Select `sunburst` for the larger
-GPT Image 2.5 model. Both work through OpenAI, Replicate, and OpenRouter.
-New alternatives are explicit: `-model nano-banana-2.1` and `-model flux-3`.
+Nano Banana 2.1 is the default (`nano-banana-2.1`). It routes to Replicate,
+then OpenRouter. Select `-model gpt-image-2.5` for Flare, or `sunburst` for
+the larger GPT Image 2.5 model. Both GPT Image 2.5 models work through OpenAI,
+Replicate, and OpenRouter. `-provider openai` without `-model` uses Flare,
+because OpenAI does not serve Nano Banana. `-model flux-3` is explicit.
 The `nano-banana-2`, `flux-2-pro`, and `gpt-image-2` names keep their original
-versions. Existing custom model bindings are preserved during upgrades.
+versions. An existing config file keeps its `default_model`.
 
 | Model | Resolution flag | Reference images | Notes |
 | --- | --- | ---: | --- |
@@ -257,7 +262,7 @@ For quality-first recommendations, current model gaps, and a live comparison
 of six image models, see the [October 2026 model evaluation](docs/model-evaluation-2026-10-08.md).
 
 `gpt-image-2.5` (`-model gpt-image-2.5`, OpenAI id `gpt-image-2.5-flare`) is
-the default image model: fast everyday GPT Image 2.5. **Sunburst**
+fast everyday GPT Image 2.5. **Sunburst**
 (`-model gpt-image-2.5-sunburst` or `-model sunburst`, OpenAI id
 `gpt-image-2.5-sunburst`) is the larger 2.5 model — higher quality, longer
 generation. Both take the same request surface as `gpt-image-2` — the same
@@ -878,7 +883,7 @@ becomes `1920×1088`, for example).
 
 ```toml
 provider = ""                   # auto; ElevenLabs speech prefers available v4
-default_model = "gpt-image-2.5"     # OpenAI id gpt-image-2.5-flare
+default_model = "nano-banana-2.1"   # Replicate google/nano-banana-2.1; OpenRouter google/gemini-nano-banana-2.1
 default_video_model = "seedance-2.5"            # model used for MP4 output
 
 [output]

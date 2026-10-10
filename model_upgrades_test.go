@@ -105,8 +105,14 @@ func TestNewModelValidation(t *testing.T) {
 	}
 }
 
-func TestImageDefaultsRemainFlare(t *testing.T) {
-	if DefaultOpenAIModel != GPTImage25Model || DefaultReplicateModel != ReplicateGPTImage25Model || DefaultModel(ProviderOpenRouter) != ReplicateGPTImage25Model {
-		t.Fatal("image provider default changed from Flare")
+func TestImageDefaults(t *testing.T) {
+	if DefaultOpenAIModel != GPTImage25Model {
+		t.Fatalf("OpenAI default = %q, want Flare", DefaultOpenAIModel)
+	}
+	if DefaultReplicateModel != NanoBanana21ImageModel {
+		t.Fatalf("Replicate default = %q, want nano-banana-2.1", DefaultReplicateModel)
+	}
+	if DefaultModel(ProviderOpenRouter) != "google/gemini-nano-banana-2.1" {
+		t.Fatalf("OpenRouter default = %q, want nano-banana-2.1", DefaultModel(ProviderOpenRouter))
 	}
 }

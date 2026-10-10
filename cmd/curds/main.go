@@ -40,7 +40,7 @@ var newClient = curds.New
 
 // version is Go-compatible CalVer: 0.YYYYMMDD.N (UTC release date and
 // zero-based same-day release number). Keep the v0 prefix for this module path.
-const version = "0.20261008.0"
+const version = "0.20261010.0"
 
 // imageList accepts both repeated flags and comma-separated values.
 type imageList []string
@@ -1021,8 +1021,8 @@ SYNOPSIS
   curds voices [-search TEXT] [-accent A] [-gender G]        (find ElevenLabs voices)
 
 DESCRIPTION
-  Generates images using gpt-image-2.5 (default; gpt-image-2, FLUX.2 [pro] and
-  Nano Banana 2 are also available), videos with Seedance 2.5 on Replicate
+  Generates images using nano-banana-2.1 (default; gpt-image-2.5, gpt-image-2,
+  FLUX.2 [pro], FLUX.3, and Nano Banana 2 are also available), videos with Seedance 2.5 on Replicate
   (default for mp4; Seedance 2.0 for 1080p, Kling 3.0, MiniMax H3, Grok
   Imagine Video also selectable), music and sound effects with ElevenLabs
   Music (-model music), MiniMax Music 2.6 (-model music-vocal) and Stable
@@ -1060,7 +1060,7 @@ PROVIDERS
              Endpoints: POST /api/v1/images (including reference edits)
                         POST /api/v1/videos + job polling/content
                         POST /api/v1/audio/speech
-             Default image: openai/gpt-image-2.5-flare
+             Default image: google/gemini-nano-banana-2.1
              Gemini 3.8: -model tts-gemini-3.8 / tts-gemini-3.8-lite
              Mapped models: GPT Image 2.5/2, FLUX.2/3, Nano Banana 2/2.1,
                             Seedance 2.5/2, Kling 3.0, MiniMax H3, Grok video,
@@ -1074,7 +1074,7 @@ PROVIDERS
 
   replicate  Replicate hosted
              Endpoint:  POST /v1/models/<owner>/<name>/predictions
-            Default image model: openai/gpt-image-2.5-flare
+            Default image model: google/nano-banana-2.1
             Default video model: bytedance/seedance-2.5
             Also available: -model sunburst, gpt-image-2, flux-2-pro, flux-3,
                             nano-banana-2, nano-banana-2.1,
@@ -1162,8 +1162,14 @@ CAPABILITIES BY CONFIGURED KEYS
   Provider-specific model, resolution, reference and voice limits apply.
 
 MODELS
-  gpt-image-2.5            default. GPT Image 2.5 Flare
-                           (id gpt-image-2.5-flare). Fast everyday 2.5.
+  nano-banana-2.1          default image model. Current Google image and
+                           editing model; 14 references, 1k/2k/4k, PNG or JPEG.
+                           Replicate id google/nano-banana-2.1, OpenRouter id
+                           google/gemini-nano-banana-2.1. nano-banana-2 stays
+                           available explicitly.
+  gpt-image-2.5            GPT Image 2.5 Flare (id gpt-image-2.5-flare).
+                           Fast everyday 2.5, and the model used when
+                           -provider openai is set without -model.
                            Same request surface as gpt-image-2 (size,
                            quality, background, moderation, output_format,
                            output_compression, user), so every
@@ -1172,8 +1178,6 @@ MODELS
   gpt-image-2.5-sunburst   GPT Image 2.5 Sunburst, the larger 2.5 model.
                            Higher quality, longer generation. Same request
                            surface as Flare. Alias: -model sunburst.
-  nano-banana-2.1         current Google image/editing model; 14 references,
-                           1k/2k/4k; keeps nano-banana-2 available explicitly.
   flux-3                  FLUX.3 image generation/editing; 10 references,
                            768sq/1k/1.5k/2k/4k. Separate from flux-2-pro.
   tts-gemini-3.8           Gemini 3.8 Flash TTS via OpenRouter.
@@ -1710,8 +1714,8 @@ EXAMPLES
   curds -input-image lounge.png -mask mask.png \
         -prompt "add a flamingo in the pool"
 
-  # Generate 4 variants in one call
-  curds -prompt "watercolor fox" -number-of-images 4
+  # Generate 4 variants in one call (GPT Image; Nano Banana returns one)
+  curds -model gpt-image-2.5 -prompt "watercolor fox" -number-of-images 4
 
   # Scripted use — never enter TUI
   curds -no-tui -prompt "$PROMPT" -output "$OUT"

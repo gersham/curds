@@ -24,6 +24,8 @@ var providerModels = map[string]providerModelSpec{
 	ProviderOpenAI: {
 		Default: DefaultOpenAIModel,
 		Supported: []string{
+			"gpt-image-2.6",
+			"gpt-image-2.6-sunburst",
 			"gpt-image-2.5",
 			"gpt-image-2.5-sunburst",
 			GPTImage2Model,
@@ -31,6 +33,7 @@ var providerModels = map[string]providerModelSpec{
 			"tts-1-hd",
 		},
 		aliases: []string{
+			GPTImage26Model,
 			GPTImage25Model,
 			GPTImage25SunburstModel,
 			"sunburst",
@@ -54,7 +57,8 @@ var providerModels = map[string]providerModelSpec{
 	ProviderReplicate: {
 		Default: DefaultReplicateModel,
 		Supported: []string{
-			"gpt-image-2.5", "gpt-image-2.5-sunburst", "sunburst", "nano-banana-2.1", "flux-3", "tts-gemini-3.1",
+			"gpt-image-2.6", "gpt-image-2.6-sunburst", "sunburst",
+			"gpt-image-2.5", "gpt-image-2.5-sunburst", "nano-banana-2.1", "flux-3", "tts-gemini-3.1",
 			"gpt-image-2",
 			"flux-2-pro",
 			"nano-banana-2",
@@ -78,7 +82,8 @@ var providerModels = map[string]providerModelSpec{
 		},
 		aliases: []string{
 			DefaultReplicateModel,
-			ReplicateGPTImage2Model, ReplicateGPTImage25SunburstModel,
+			ReplicateGPTImage26Model, ReplicateGPTImage26SunburstModel,
+			ReplicateGPTImage2Model, ReplicateGPTImage25Model, ReplicateGPTImage25SunburstModel,
 			Flux3ImageModel, NanoBanana21ImageModel,
 			FluxImageModel,
 			NanoBananaImageModel,

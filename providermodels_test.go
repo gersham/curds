@@ -78,6 +78,9 @@ func TestCheckProviderModel(t *testing.T) {
 	t.Run("compatible pairs pass through", func(t *testing.T) {
 		pairs := [][2]string{
 			{ProviderOpenAI, "gpt-image-2"},
+			{ProviderOpenAI, "gpt-image-2.6"},
+			{ProviderOpenAI, GPTImage26Model},
+			{ProviderOpenAI, GPTImage26SunburstModel},
 			{ProviderOpenAI, "gpt-image-2.5"},
 			{ProviderOpenAI, GPTImage25Model},
 			{ProviderOpenAI, "gpt-image-2.5-sunburst"},
@@ -85,6 +88,10 @@ func TestCheckProviderModel(t *testing.T) {
 			{ProviderOpenAI, "sunburst"},
 			{ProviderXai, "grok-imagine-video"},
 			{ProviderReplicate, "gpt-image-2"},
+			{ProviderReplicate, "gpt-image-2.6"},
+			{ProviderReplicate, "gpt-image-2.6-sunburst"},
+			{ProviderOpenRouter, "openai/gpt-image-2.6-flare"},
+			{ProviderOpenRouter, "openai/gpt-image-2.6-sunburst"},
 			{ProviderReplicate, "openai/gpt-image-2"},
 			{ProviderReplicate, "seedance-2"},
 			{ProviderReplicate, "bytedance/seedance-2.0"},

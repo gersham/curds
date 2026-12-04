@@ -53,7 +53,7 @@ func (r *Request) validateOpenRouter() error {
 	c.Model = canonicalModel(r.Model)
 	c.Provider = ProviderReplicate
 	switch {
-	case c.Model == GPTImage2Model || c.Model == GPTImage25Model || c.Model == GPTImage25SunburstModel:
+	case c.Model == GPTImage2Model || isGPTImageFlareOrSunburst(c.Model):
 		c.Provider = ProviderOpenAI
 	case IsGemini38TTSModel(c.Model):
 		c.Model = TTSGeminiModel // shared conservative text/voice validation; speech builder uses the original 3.8 ID

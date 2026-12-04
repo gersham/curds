@@ -279,23 +279,17 @@ func TestDetectMime(t *testing.T) {
 	}
 }
 
-// gpt-image-2.5 is the default OpenAI image model: an omitted -model must
-// resolve to its id, and an explicit -model gpt-image-2 must still reach the
-// previous generation.
-func TestOpenAIGPTImage25Default(t *testing.T) {
-	if DefaultOpenAIModel != "gpt-image-2.5-flare" {
-		t.Fatalf("DefaultOpenAIModel = %q, want gpt-image-2.5-flare", DefaultOpenAIModel)
-	}
-	// The config layer maps the "gpt-image-2.5" key onto this id before the
-	// request reaches the library, so only resolved ids appear here.
+func TestOpenAIGPTImageModelSelection(t *testing.T) {
 	cases := []struct {
 		name  string
 		model string
 		want  string
 	}{
-		{"omitted model uses 2.5", "", "gpt-image-2.5-flare"},
+		{"omitted model uses 2.6", "", "gpt-image-2.6-flare"},
+		{"explicit 2.6 flare", GPTImage26Model, "gpt-image-2.6-flare"},
+		{"explicit 2.6 sunburst", GPTImage26SunburstModel, "gpt-image-2.6-sunburst"},
 		{"explicit 2.5 id", GPTImage25Model, "gpt-image-2.5-flare"},
-		{"explicit sunburst id", GPTImage25SunburstModel, GPTImage25SunburstModel},
+		{"explicit 2.5 sunburst", GPTImage25SunburstModel, "gpt-image-2.5-sunburst"},
 		{"explicit previous generation", GPTImage2Model, GPTImage2Model},
 	}
 	for _, tc := range cases {
@@ -328,7 +322,7 @@ func TestOpenAIGPTImage25Default(t *testing.T) {
 				t.Errorf("model in body = %v, want %q", captured["model"], tc.want)
 			}
 			if captured["size"] != "2048x1152" {
-				t.Errorf("size in body = %v, want 2048x1152 (2.5 keeps the gpt-image-2 size grid)", captured["size"])
+				t.Errorf("size in body = %v, want 2048x1152", captured["size"])
 			}
 		})
 	}

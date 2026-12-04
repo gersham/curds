@@ -1,7 +1,7 @@
 # Curds CLI — full parameter reference
 
-Written from `curds --help` for version `0.20261010.0`; if the installed help text
-differs, prefer the current `curds --help` output.
+This reference covers curds `0.20261204.0`. For other versions, check the
+installed `curds --help` output.
 
 Release tags use `v0.YYYYMMDD.N` (UTC date, then same-day revision starting
 at zero). Earlier `v0.x.y` tags remain valid historical releases.
@@ -17,13 +17,13 @@ supports `-output-compression` for WebP and JPEG.
 
 ## Image sizes and aspect ratios
 
-OpenAI `gpt-image-2.5` / `gpt-image-2` named aspect ratios: `1:1`, `3:2`, `2:3`, `4:3`, `3:4`,
+OpenAI GPT Image 2.6, 2.5, and 2 support `1:1`, `3:2`, `2:3`, `4:3`, `3:4`,
 `16:9`, `9:16`, `21:9`, `9:21`, `2:1`, `1:2`, `16:9-4k`, `9:16-4k`.
-Custom `-size WxH` is supported by OpenAI; Replicate GPT Image 2.5 accepts
-its enumerated size set. Sizes are rounded to the GPT Image pixel grid.
+OpenAI supports custom `-size WxH`. Replicate GPT Image 2.5 and 2.6 accept
+the same fixed set of sizes. Sizes are rounded to the GPT Image pixel grid.
 Replicate's `openai/gpt-image-2` wrapper only accepts `1:1`, `3:2`, and `2:3`.
 
-GPT Image 2.5 supports `-background transparent` with PNG/WebP. For
+GPT Image 2.5 and 2.6 support `-background transparent` with PNG/WebP. For
 removing an existing background use
 `-model remove-bg` for transparent PNG cutouts from an existing image.
 
@@ -103,14 +103,13 @@ first/last-frame image-to-video, or reference-guided.
 `nano-banana-2.1` is the default image model (Replicate
 `google/nano-banana-2.1`, OpenRouter `google/gemini-nano-banana-2.1`;
 1k/2k/4k, PNG or JPEG, up to 14 `-input-image` references). `nano-banana-2`
-stays pinned to 2. `-model gpt-image-2.5` selects Flare (OpenAI id
-`gpt-image-2.5-flare`). `-provider openai` without `-model` also uses Flare.
-`-model gpt-image-2.5-sunburst` (alias `sunburst`) is GPT Image 2.5 Sunburst,
-the larger 2.5 model. `-model gpt-image-2` picks the previous generation.
-They take the same size, quality (`low` / `medium` / `high` / `xhigh` /
-`max` / `auto`), background, moderation, and output-format
-parameters as `gpt-image-2`. Two Replicate models
-cover what it does poorly; both take references via `-input-image`, produce one
+stays pinned to 2. `-model gpt-image-2.6` selects Flare for fast iteration
+(OpenAI id `gpt-image-2.6-flare`). It is the OpenAI provider default.
+`-model gpt-image-2.6-sunburst` (alias `sunburst`) selects Sunburst for detailed
+work. Both have the same image options as 2.5 on each provider. Use
+`gpt-image-2.5`, `gpt-image-2.5-sunburst`, or `gpt-image-2` for earlier versions.
+
+FLUX.2 and Nano Banana 2 take references via `-input-image`, produce one
 image per request, ignore `-quality`/`-background`/`-moderation`, and reject
 `-mask`.
 
@@ -405,7 +404,8 @@ prefer specific keys. Use `-provider openrouter` to force this route.
 
 | Curds models | Preferred provider order | OpenRouter mapping |
 | --- | --- | --- |
-| `gpt-image-2.5`, `sunburst` | OpenAI, Replicate, OpenRouter | `openai/gpt-image-2.5-flare`, `openai/gpt-image-2.5-sunburst` |
+| `gpt-image-2.6`, `gpt-image-2.6-sunburst` (alias `sunburst`) | OpenAI, Replicate, OpenRouter | `openai/gpt-image-2.6-flare`, `openai/gpt-image-2.6-sunburst` |
+| `gpt-image-2.5`, `gpt-image-2.5-sunburst` | OpenAI, Replicate, OpenRouter | `openai/gpt-image-2.5-flare`, `openai/gpt-image-2.5-sunburst` |
 | `gpt-image-2` | OpenAI, Replicate, OpenRouter | `openai/gpt-image-2` |
 | `flux-2-pro`, `nano-banana-2` | Replicate, OpenRouter | `black-forest-labs/flux.2-pro`, `google/gemini-3.1-flash-image` |
 | `seedance-2.5`, `seedance-2` | Replicate, OpenRouter | `bytedance/seedance-2.5`, `bytedance/seedance-2.0` |
@@ -447,7 +447,6 @@ WAV output uses ffmpeg, or keeps an `.mp3` extension if ffmpeg is absent.
 - `tts-gemini-3.8` and `tts-gemini-3.8-lite`: OpenRouter only, with standard
   `-instructions`, enum voice, and conservative 4000-byte text/style caps.
   `tts-gemini-3.1` explicitly pins the older Replicate/OpenRouter version.
-- GPT Image 2.5 Flare/Sunburst now also run on Replicate. Flare is the
-  default on all image providers; Sunburst remains explicit. The new
-  Replicate wrapper accepts its enumerated sizes, output compression,
+- Version 0.8.0 added GPT Image 2.5 Flare and Sunburst on Replicate.
+  The Replicate wrapper accepts its enumerated sizes, output compression,
   and transparent PNG/WebP. Masked edits remain direct OpenAI only.

@@ -1,7 +1,7 @@
 // Package curds generates images and videos via generation providers.
 //
 // Supported providers:
-//   - openai     (direct OpenAI Image API; its own default is gpt-image-2.5-flare)
+//   - openai     (direct OpenAI Image API; its own default is gpt-image-2.6-flare)
 //   - replicate  (Replicate-hosted models; default google/nano-banana-2.1)
 //   - xai        (native xAI video API; model grok-imagine-video)
 //   - elevenlabs (direct ElevenLabs API; text to speech and music)
@@ -32,21 +32,18 @@ const (
 	ProviderElevenLabs = "elevenlabs"
 
 	DefaultReplicateModel = NanoBanana21ImageModel
-	DefaultOpenAIModel    = GPTImage25Model
+	DefaultOpenAIModel    = GPTImage26Model
 
-	// GPTImage25Model is GPT Image 2.5 Flare. It is the OpenAI provider's
-	// image default, used for -model gpt-image-2.5 and when -provider openai
-	// is set without a model. The CLI default image model is Nano Banana 2.1.
-	// Fast everyday 2.5. Same request surface as gpt-image-2 on
-	// /v1/images/generations and /v1/images/edits (model, prompt, n, size,
-	// quality, background, moderation, output_format, output_compression,
-	// user), so nothing about sizing, aspect ratios, or output formats
-	// changes with it — only the id.
+	// GPTImage26Model is GPT Image 2.6 Flare, the OpenAI provider default.
+	GPTImage26Model = "gpt-image-2.6-flare"
+
+	// GPTImage26SunburstModel is GPT Image 2.6 Sunburst, selectable via -model sunburst.
+	GPTImage26SunburstModel = "gpt-image-2.6-sunburst"
+
+	// GPTImage25Model is GPT Image 2.5 Flare, selectable via -model gpt-image-2.5.
 	GPTImage25Model = "gpt-image-2.5-flare"
 
-	// GPTImage25SunburstModel is GPT Image 2.5 Sunburst, the larger 2.5
-	// model. Higher quality, longer generation. Same request surface as
-	// Flare. Selectable via -model gpt-image-2.5-sunburst or -model sunburst.
+	// GPTImage25SunburstModel is GPT Image 2.5 Sunburst, selectable via -model gpt-image-2.5-sunburst.
 	GPTImage25SunburstModel = "gpt-image-2.5-sunburst"
 
 	// GPTImage2Model is the previous-generation image model, still
@@ -263,7 +260,7 @@ type Request struct {
 	NumImages         int
 	OutputFormat      string // webp, png, jpeg, mp4
 	OutputCompression int    // 0-100; OpenAI webp/jpeg only
-	Background        string // auto, opaque, transparent (GPT Image 2.5 PNG/WebP)
+	Background        string // auto, opaque, transparent (GPT Image 2.5/2.6 PNG/WebP)
 	Moderation        string // auto, low
 	User              string // OpenAI only
 	ReplicateBYOKey   string // optional OpenAI key passed through Replicate
@@ -637,12 +634,11 @@ func (r *Request) Validate() error {
 	}
 	// The gpt-image-2 wrapper on Replicate is the only model with the narrow
 	// 1:1/3:2/2:3 ratio list; models with their own ratio enums validate above.
-	if r.Provider == ProviderReplicate && IsGPTImage25Model(r.Model) {
+	if r.Provider == ProviderReplicate && isGPTImageFlareOrSunburst(r.Model) {
 		if err := r.validateGPT25Replicate(); err != nil {
 			return err
 		}
-	}
-	if r.Provider == ProviderReplicate && !IsGPTImage25Model(r.Model) && !IsFlux3ImageModel(r.Model) && !IsVideoModel(r.Model) && !IsAudioModel(r.Model) &&
+	} else if r.Provider == ProviderReplicate && !IsFlux3ImageModel(r.Model) && !IsVideoModel(r.Model) && !IsAudioModel(r.Model) &&
 		!IsSegmentationModel(r.Model) &&
 		!IsUpscaleModel(r.Model) && !IsFluxImageModel(r.Model) && !IsNanoBananaImageModel(r.Model) &&
 		r.AspectRatio != "" && !ReplicateAllowedAspectRatios[r.AspectRatio] {

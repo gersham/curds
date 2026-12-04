@@ -6,8 +6,9 @@
 
 Generate images from the command line. The default image model is Nano Banana
 2.1 (`nano-banana-2.1`; Replicate `google/nano-banana-2.1`, OpenRouter
-`google/gemini-nano-banana-2.1`). GPT Image 2.5 Flare stays available with
-`-model gpt-image-2.5` (direct OpenAI, Replicate, or OpenRouter). Also generates
+`google/gemini-nano-banana-2.1`). For GPT Image 2.6, select Flare with
+`-model gpt-image-2.6` or Sunburst with `-model sunburst`. Both run on
+direct OpenAI, Replicate, and OpenRouter. Also generates
 images/videos/music/speech via Replicate-hosted models such as
 Seedance 2.5 and Grok Imagine Video 1.5 (video), Kling 3.0, ElevenLabs Music
 (`-model music`), MiniMax Music 2.6 (`-model music-vocal`), Stable Audio 2.5
@@ -74,7 +75,7 @@ day would be `v0.20261008.1`. The `v0` prefix keeps the current Go module path
 compatible with Go's version rules.
 
 ```bash
-go install github.com/gersham/curds/cmd/curds@v0.20261010.0
+go install github.com/gersham/curds/cmd/curds@v0.20261204.0
 curds -version
 ```
 
@@ -156,7 +157,7 @@ Curds selects the provider **per model**: a native OpenAI, ElevenLabs, or xAI
 key first, then Replicate, then OpenRouter for a mapped model.
 **ElevenLabs speech prefers v4:** direct ElevenLabs → OpenRouter → Replicate
 v3, so a configured Replicate key never displaces available v4. For example,
-with OpenRouter + Replicate + ElevenLabs keys, GPT Image 2.5 and FLUX/video
+with OpenRouter + Replicate + ElevenLabs keys, GPT Image 2.6 and FLUX/video
 use Replicate, Gemini 3.8 speech uses OpenRouter, and ElevenLabs speech/music
 use ElevenLabs directly. Gemini speech also prefers 3.8 on OpenRouter over
 the older 3.1 Replicate fallback. Leave `provider = ""` to enable this selection.
@@ -188,7 +189,7 @@ configured and no provider pin. **OR** = OpenRouter, **Rep** = Replicate,
 
 | Generation / method | OpenRouter only | Replicate only | OpenRouter + Replicate | OpenRouter + Replicate + ElevenLabs |
 | --- | --- | --- | --- | --- |
-| GPT Image 2.5 Flare / Sunburst | OR | Rep | Rep | Rep |
+| GPT Image 2.6 and 2.5 Flare / Sunburst | OR | Rep | Rep | Rep |
 | GPT Image 2, FLUX.2/3, Nano Banana 2/2.1; reference edits | OR | Rep | Rep | Rep |
 | Seedance, Kling, MiniMax H3, Grok 1.5 video | OR | Rep | Rep | Rep |
 | Native Grok video model | OR | — | OR | OR |
@@ -209,7 +210,7 @@ apply; see the [complete model mappings and route limits](docs/provider-routing.
 
 | Provider  | Default model         | Endpoint                                                     |
 |-----------|-----------------------|--------------------------------------------------------------|
-| openai    | `gpt-image-2.5` (`gpt-image-2.5-flare`; Sunburst via `-model gpt-image-2.5-sunburst`); speech: `gpt-4o-mini-tts` (`-model tts-openai`), `tts-1-hd` | `/v1/images/generations` (or `/v1/images/edits` with `-input-image`); `/v1/audio/speech` for TTS |
+| openai    | `gpt-image-2.6` (Flare, provider default), `gpt-image-2.6-sunburst`, both 2.5 variants, `gpt-image-2`. Speech uses `gpt-4o-mini-tts` (`-model tts-openai`) or `tts-1-hd` | `/v1/images/generations` (or `/v1/images/edits` with `-input-image`), `/v1/audio/speech` for TTS |
 | openrouter | image: `google/gemini-nano-banana-2.1`; mapped image, video, and speech models, including ElevenLabs v4 | `POST /api/v1/images`, `POST /api/v1/videos` + polling/content, `POST /api/v1/audio/speech` |
 | replicate | image: `google/nano-banana-2.1`; video: `bytedance/seedance-2.5` (`bytedance/seedance-2.0` via `-model seedance-2`; talking heads: `kwaivgi/kling-avatar-v2`, `sync/lipsync-2-pro`); audio: `elevenlabs/music`, `minimax/music-2.6`, `stability-ai/stable-audio-2.5`; speech: `google/gemini-3.1-flash-tts`, `minimax/speech-2.8-hd`, `elevenlabs/v3`; upscale: `prunaai/p-image-upscale`, `nightmareai/real-esrgan`, `topazlabs/image-upscale` | `/v1/models/<owner>/<name>/predictions` (sync via `Prefer: wait`); `curds run` posts raw inputs to the same endpoint |
 | xai       | video: `grok-imagine-video` | `POST /v1/videos/generations` + `GET /v1/videos/{request_id}` (async polling) |
@@ -234,42 +235,34 @@ curds -input-image body-lotion.png,bath-bomb.png \
       -prompt "Relax & Unwind gift basket"
 
 # Mask-driven inpainting (OpenAI only; mask must be PNG with alpha)
-curds -input-image lounge.png -mask mask.png \
+curds -provider openai -input-image lounge.png -mask mask.png \
       -prompt "indoor lounge with flamingo in pool"
 ```
 
 ## Image models
 
 Nano Banana 2.1 is the default (`nano-banana-2.1`). It routes to Replicate,
-then OpenRouter. Select `-model gpt-image-2.5` for Flare, or `sunburst` for
-the larger GPT Image 2.5 model. Both GPT Image 2.5 models work through OpenAI,
-Replicate, and OpenRouter. `-provider openai` without `-model` uses Flare,
-because OpenAI does not serve Nano Banana. `-model flux-3` is explicit.
-The `nano-banana-2`, `flux-2-pro`, and `gpt-image-2` names keep their original
-versions. An existing config file keeps its `default_model`.
+then OpenRouter. `-model gpt-image-2.6` selects Flare for fast iteration.
+`-provider openai` defaults to this model. For detailed visual work, use
+`-model gpt-image-2.6-sunburst` or its alias `-model sunburst`.
+Both run on OpenAI, Replicate, and OpenRouter. To select an older version, use
+`gpt-image-2.5`, `gpt-image-2.5-sunburst`, or `gpt-image-2`.
+`nano-banana-2` and `flux-2-pro` also select their original versions.
+An existing config file keeps its `default_model`.
 
 | Model | Resolution flag | Reference images | Notes |
 | --- | --- | ---: | --- |
 | `nano-banana-2.1` | `-image-resolution 1k/2k/4k` | 14 | Current Google image/editing model; PNG/JPEG. |
 | `flux-3` | `-image-resolution 768sq/1k/1.5k/2k/4k` | 10 | Separate FLUX.3 contract; PNG/JPEG/WebP. |
-| `gpt-image-2.5`, `sunburst` | `-size WxH` | 16 | OpenAI supports custom sizes; Replicate accepts its enumerated size set. |
+| GPT Image 2.6 or 2.5 (Flare and Sunburst) | `-size WxH` | 16 | OpenAI supports custom sizes. Replicate accepts a fixed set of sizes. |
 
-For a generated transparent asset, use GPT Image 2.5 with
+For a generated transparent asset, use GPT Image 2.6 or 2.5 with
 `-background transparent -output-format png` (WebP also supports alpha).
 JPEG is rejected for transparent output. Masked edits require direct OpenAI.
 
-For quality-first recommendations, current model gaps, and a live comparison
-of six image models, see the [October 2026 model evaluation](docs/model-evaluation-2026-10-08.md).
-
-`gpt-image-2.5` (`-model gpt-image-2.5`, OpenAI id `gpt-image-2.5-flare`) is
-fast everyday GPT Image 2.5. **Sunburst**
-(`-model gpt-image-2.5-sunburst` or `-model sunburst`, OpenAI id
-`gpt-image-2.5-sunburst`) is the larger 2.5 model — higher quality, longer
-generation. Both take the same request surface as `gpt-image-2` — the same
-`-size` / `-aspect-ratio` grid, `-quality` (`low` / `medium` / `high` /
-`xhigh` / `max` / `auto`), `-background`, `-moderation`, `-output-format`
-and `-output-compression`. `gpt-image-2` (`-model gpt-image-2`) remains
-selectable for the previous generation's look.
+GPT Image 2.6 accepts the same size, aspect ratio, quality, background,
+format, and compression options as 2.5 on each provider.
+For examples from the 2.5 models, see the [October 2026 model evaluation](docs/model-evaluation-2026-10-08.md).
 
 Two Replicate-hosted models cover cases the OpenAI models handle poorly:
 
@@ -845,7 +838,7 @@ curds -model upscale-pro -input-image headshot.jpg -scale 2 -face-enhance
 ## Aspect ratios
 
 `-aspect-ratio` accepts these named ratios (mapped to multiples-of-16
-sizes for gpt-image-2 / gpt-image-2.5):
+sizes for GPT Image 2, 2.5, and 2.6):
 
 | Ratio       | OpenAI size  | Notes                          |
 |-------------|--------------|--------------------------------|
@@ -905,12 +898,15 @@ background = "auto"
 moderation = "auto"
 number_of_images = 1
 
-[models.gpt-image-2.5]
-openai_name = "gpt-image-2.5-flare"
-openrouter_name = "openai/gpt-image-2.5-flare"
+[models."gpt-image-2.6"]
+openai_name = "gpt-image-2.6-flare"
+replicate_name = "openai/gpt-image-2.6-flare"
+openrouter_name = "openai/gpt-image-2.6-flare"
 
-[models.gpt-image-2.5-sunburst]
-openai_name = "gpt-image-2.5-sunburst"
+[models."gpt-image-2.6-sunburst"]
+openai_name = "gpt-image-2.6-sunburst"
+replicate_name = "openai/gpt-image-2.6-sunburst"
+openrouter_name = "openai/gpt-image-2.6-sunburst"
 
 [models.gpt-image-2]
 openai_name = "gpt-image-2"

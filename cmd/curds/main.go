@@ -40,7 +40,7 @@ var newClient = curds.New
 
 // version is Go-compatible CalVer: 0.YYYYMMDD.N (UTC release date and
 // zero-based same-day release number). Keep the v0 prefix for this module path.
-const version = "0.20261010.0"
+const version = "0.20261204.0"
 
 // imageList accepts both repeated flags and comma-separated values.
 type imageList []string
@@ -776,7 +776,7 @@ func parseFlags() (*cliOptions, error) {
 	flag.StringVar(&opts.quality, "quality", "", "Quality: low, medium, high, xhigh, max, auto")
 	flag.IntVar(&opts.numImages, "number-of-images", 0, "Number of images (1-10)")
 	flag.IntVar(&opts.outputCompression, "output-compression", -1, "Output compression 0-100 (openai webp/jpeg)")
-	flag.StringVar(&opts.background, "background", "", "Background: auto, opaque, transparent (GPT Image 2.5 PNG/WebP)")
+	flag.StringVar(&opts.background, "background", "", "Background: auto, opaque, transparent (GPT Image 2.5/2.6 PNG/WebP)")
 	flag.StringVar(&opts.moderation, "moderation", "", "Moderation: auto, low")
 	flag.StringVar(&opts.user, "user", "", "End-user identifier (openai only)")
 	flag.StringVar(&opts.replicateBYOKey, "replicate-openai-api-key", "", "BYO OpenAI key for Replicate (replicate provider only)")
@@ -1021,7 +1021,7 @@ SYNOPSIS
   curds voices [-search TEXT] [-accent A] [-gender G]        (find ElevenLabs voices)
 
 DESCRIPTION
-  Generates images using nano-banana-2.1 (default; gpt-image-2.5, gpt-image-2,
+  Generates images using nano-banana-2.1 (default; GPT Image 2.6, 2.5, 2,
   FLUX.2 [pro], FLUX.3, and Nano Banana 2 are also available), videos with Seedance 2.5 on Replicate
   (default for mp4; Seedance 2.0 for 1080p, Kling 3.0, MiniMax H3, Grok
   Imagine Video also selectable), music and sound effects with ElevenLabs
@@ -1047,8 +1047,9 @@ PROVIDERS
              Endpoints: POST /v1/images/generations
                         POST /v1/images/edits   (when -input-image or -mask is set)
                         POST /v1/audio/speech   (for -model tts-openai / tts-1-hd)
-             Default model: gpt-image-2.5 (id gpt-image-2.5-flare)
-             Also available: -model gpt-image-2.5-sunburst (larger 2.5),
+             Default model: gpt-image-2.6 (id gpt-image-2.6-flare)
+             Also available: -model gpt-image-2.6-sunburst (alias sunburst),
+                             -model gpt-image-2.5, -model gpt-image-2.5-sunburst,
                              -model gpt-image-2,
                              -model tts-openai (gpt-4o-mini-tts),
                              -model tts-1-hd
@@ -1062,7 +1063,7 @@ PROVIDERS
                         POST /api/v1/audio/speech
              Default image: google/gemini-nano-banana-2.1
              Gemini 3.8: -model tts-gemini-3.8 / tts-gemini-3.8-lite
-             Mapped models: GPT Image 2.5/2, FLUX.2/3, Nano Banana 2/2.1,
+             Mapped models: GPT Image 2.6/2.5/2, FLUX.2/3, Nano Banana 2/2.1,
                             Seedance 2.5/2, Kling 3.0, MiniMax H3, Grok video,
                             Gemini TTS, MiniMax speech, ElevenLabs v4/v3.
              Key: OPENROUTER_API_KEY or [tokens] openrouter.
@@ -1076,7 +1077,8 @@ PROVIDERS
              Endpoint:  POST /v1/models/<owner>/<name>/predictions
             Default image model: google/nano-banana-2.1
             Default video model: bytedance/seedance-2.5
-            Also available: -model sunburst, gpt-image-2, flux-2-pro, flux-3,
+            Also available: -model gpt-image-2.6, sunburst, gpt-image-2.5,
+                            gpt-image-2.5-sunburst, gpt-image-2, flux-2-pro, flux-3,
                             nano-banana-2, nano-banana-2.1,
                             seedance-2 (1080p), kling-v3, kling-avatar,
                             minimax-h3, lipsync,
@@ -1142,7 +1144,7 @@ CAPABILITIES BY CONFIGURED KEYS
 
   Method                       OR only   Rep only  OR + Rep  OR + Rep + EL
   ---------------------------  --------  --------  --------  -------------
-  GPT Image 2.5 / Sunburst     OR        Rep       Rep       Rep
+  GPT Image 2.6 / 2.5          OR        Rep       Rep       Rep
   GPT 2 / FLUX / Nano 2.1      OR        Rep       Rep       Rep
   Reference-image edits        OR        Rep       Rep       Rep
   Seedance/Kling/H3/Grok 1.5   OR        Rep       Rep       Rep
@@ -1167,17 +1169,12 @@ MODELS
                            Replicate id google/nano-banana-2.1, OpenRouter id
                            google/gemini-nano-banana-2.1. nano-banana-2 stays
                            available explicitly.
-  gpt-image-2.5            GPT Image 2.5 Flare (id gpt-image-2.5-flare).
-                           Fast everyday 2.5, and the model used when
-                           -provider openai is set without -model.
-                           Same request surface as gpt-image-2 (size,
-                           quality, background, moderation, output_format,
-                           output_compression, user), so every
-                           -aspect-ratio / -size / -quality flag behaves
-                           as documented below.
-  gpt-image-2.5-sunburst   GPT Image 2.5 Sunburst, the larger 2.5 model.
-                           Higher quality, longer generation. Same request
-                           surface as Flare. Alias: -model sunburst.
+  gpt-image-2.6            GPT Image 2.6 Flare (id gpt-image-2.6-flare).
+                           Use for fast iteration. Default for -provider openai.
+  gpt-image-2.6-sunburst   GPT Image 2.6 Sunburst for detailed visual work.
+                           Select with either the full key or -model sunburst.
+  gpt-image-2.5            GPT Image 2.5 Flare.
+  gpt-image-2.5-sunburst   GPT Image 2.5 Sunburst.
   flux-3                  FLUX.3 image generation/editing; 10 references,
                            768sq/1k/1.5k/2k/4k. Separate from flux-2-pro.
   tts-gemini-3.8           Gemini 3.8 Flash TTS via OpenRouter.
@@ -1249,7 +1246,7 @@ FLAGS
                                            needs an audio model.
     -output-compression 0-100              openai webp/jpeg (default: 90)
     -background         {auto|opaque|transparent} default: auto
-                                           transparent requires GPT Image 2.5
+                                           transparent requires GPT Image 2.5 or 2.6
                                            and PNG/WebP output.
     -moderation         {auto|low}         default: auto
 
@@ -1653,7 +1650,7 @@ ASPECT RATIOS
                                        2:3, 3:2, 3:4, 4:1, 4:3, 4:5, 5:4,
                                        8:1, 9:16, 16:9, 21:9
 
-  OpenAI gpt-image-2 / gpt-image-2.5 constraints:
+  OpenAI GPT Image 2, 2.5 and 2.6 constraints:
     - both edges multiples of 16
     - max edge <= 3840 px
     - long edge / short edge <= 3:1
@@ -1702,8 +1699,8 @@ EXAMPLES
   curds -provider openai -aspect-ratio 16:9 \
         -prompt "neon cyberpunk city skyline" -output /tmp/city.webp
 
-  # GPT Image 2.5 Sunburst — the larger 2.5 model
-  curds -model gpt-image-2.5-sunburst -quality max \
+  # GPT Image 2.6 Sunburst for detailed visual work
+  curds -model gpt-image-2.6-sunburst -quality max \
         -prompt "editorial still" -output /tmp/still.webp
 
   # Compose from reference images (OpenAI /v1/images/edits)
@@ -1715,7 +1712,7 @@ EXAMPLES
         -prompt "add a flamingo in the pool"
 
   # Generate 4 variants in one call (GPT Image; Nano Banana returns one)
-  curds -model gpt-image-2.5 -prompt "watercolor fox" -number-of-images 4
+  curds -model gpt-image-2.6 -prompt "watercolor fox" -number-of-images 4
 
   # Scripted use — never enter TUI
   curds -no-tui -prompt "$PROMPT" -output "$OUT"

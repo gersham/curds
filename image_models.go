@@ -10,6 +10,8 @@ const (
 	ReplicateGPTImage2Model          = "openai/gpt-image-2"
 	ReplicateGPTImage25Model         = "openai/gpt-image-2.5-flare"
 	ReplicateGPTImage25SunburstModel = "openai/gpt-image-2.5-sunburst"
+	ReplicateGPTImage26Model         = "openai/gpt-image-2.6-flare"
+	ReplicateGPTImage26SunburstModel = "openai/gpt-image-2.6-sunburst"
 	NanoBanana21ImageModel           = "google/nano-banana-2.1"
 	Flux3ImageModel                  = "black-forest-labs/flux-3-image"
 	TTSGemini38Model                 = "google/gemini-3.8-flash-tts"
@@ -21,6 +23,17 @@ func IsGPTImage25Model(model string) bool {
 	return m == GPTImage25Model || m == GPTImage25SunburstModel ||
 		matchesReplicateModel(model, ReplicateGPTImage25Model) ||
 		matchesReplicateModel(model, ReplicateGPTImage25SunburstModel)
+}
+
+func IsGPTImage26Model(model string) bool {
+	m := canonicalModel(model)
+	return m == GPTImage26Model || m == GPTImage26SunburstModel ||
+		matchesReplicateModel(model, ReplicateGPTImage26Model) ||
+		matchesReplicateModel(model, ReplicateGPTImage26SunburstModel)
+}
+
+func isGPTImageFlareOrSunburst(model string) bool {
+	return IsGPTImage25Model(model) || IsGPTImage26Model(model)
 }
 
 func IsFlux3ImageModel(model string) bool { return matchesReplicateModel(model, Flux3ImageModel) }
@@ -83,8 +96,8 @@ func (r *Request) validateFlux3Image() error {
 	return nil
 }
 
-// Replicate's GPT Image 2.5 wrapper accepts these named ratios or explicit
-// sizes. It is wider than the old GPT Image 2 wrapper, but not arbitrary.
+// ReplicateGPT25Sizes lists the named ratios and pixel sizes accepted by
+// Replicate's GPT Image 2.5 and 2.6 wrappers.
 var ReplicateGPT25Sizes = map[string]bool{
 	"1:1": true, "3:2": true, "2:3": true, "4:3": true, "3:4": true, "16:9": true, "9:16": true, "auto": true,
 	"1024x1024": true, "1536x1024": true, "1024x1536": true, "1536x1152": true, "1152x1536": true,
@@ -106,10 +119,10 @@ func (r *Request) replicateGPT25Size() string {
 
 func (r *Request) validateGPT25Replicate() error {
 	if !ReplicateGPT25Sizes[r.replicateGPT25Size()] {
-		return errors.New("Replicate GPT Image 2.5 does not support this size/aspect ratio; use 1:1, 3:2, 2:3, 4:3, 3:4, 16:9, 9:16, or -provider openai for custom sizes")
+		return fmt.Errorf("Replicate model %s does not support this size/aspect ratio; use 1:1, 3:2, 2:3, 4:3, 3:4, 16:9, 9:16, or -provider openai for custom sizes", r.Model)
 	}
 	if r.Mask != "" {
-		return errors.New("Replicate GPT Image 2.5 does not support -mask; use -provider openai")
+		return fmt.Errorf("Replicate model %s does not support -mask; use -provider openai", r.Model)
 	}
 	return nil
 }
@@ -123,8 +136,8 @@ func CheckImageBackground(model, background, format string) error {
 	if background != "transparent" {
 		return nil
 	}
-	if !IsGPTImage25Model(model) {
-		return errors.New("-background transparent requires GPT Image 2.5 Flare or Sunburst")
+	if !isGPTImageFlareOrSunburst(model) {
+		return errors.New("-background transparent requires GPT Image 2.5 or 2.6 Flare or Sunburst")
 	}
 	if format != "png" && format != "webp" {
 		return errors.New("transparent backgrounds require png or webp output")

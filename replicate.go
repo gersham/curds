@@ -247,7 +247,7 @@ func buildReplicateInput(req *Request) (map[string]any, error) {
 		"background":       req.Background,
 		"moderation":       req.Moderation,
 	}
-	if IsGPTImage25Model(req.Model) {
+	if isGPTImageFlareOrSunburst(req.Model) {
 		input["aspect_ratio"] = req.replicateGPT25Size()
 		input["output_compression"] = req.OutputCompression
 		if req.User != "" {

@@ -13,8 +13,18 @@ import (
 )
 
 func TestOpenRouterImages(t *testing.T) {
-	for _, model := range []string{GPTImage25Model, GPTImage25SunburstModel, GPTImage2Model, FluxImageModel, NanoBananaImageModel, Flux3ImageModel, NanoBanana21ImageModel} {
-		t.Run(model, func(t *testing.T) {
+	for _, tc := range []struct{ model, id string }{
+		{GPTImage26Model, "openai/gpt-image-2.6-flare"},
+		{GPTImage26SunburstModel, "openai/gpt-image-2.6-sunburst"},
+		{GPTImage25Model, "openai/gpt-image-2.5-flare"},
+		{GPTImage25SunburstModel, "openai/gpt-image-2.5-sunburst"},
+		{GPTImage2Model, "openai/gpt-image-2"},
+		{FluxImageModel, "black-forest-labs/flux.2-pro"},
+		{NanoBananaImageModel, "google/gemini-3.1-flash-image"},
+		{Flux3ImageModel, "black-forest-labs/flux-3-image"},
+		{NanoBanana21ImageModel, "google/gemini-nano-banana-2.1"},
+	} {
+		t.Run(tc.model, func(t *testing.T) {
 			var body map[string]any
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Path != "/images" || r.Header.Get("Authorization") != "Bearer router-key" {
@@ -27,14 +37,13 @@ func TestOpenRouterImages(t *testing.T) {
 			}))
 			defer srv.Close()
 			c := &Client{OpenRouter: &OpenRouterProvider{HTTPClient: srv.Client(), APIBase: srv.URL}}
-			r := &Request{Provider: ProviderOpenRouter, Token: "router-key", Model: model, Prompt: "test", InputImages: []string{"https://example.com/ref.png"}, OutputFormat: "png"}
+			r := &Request{Provider: ProviderOpenRouter, Token: "router-key", Model: tc.model, Prompt: "test", InputImages: []string{"https://example.com/ref.png"}, OutputFormat: "png"}
 			res, err := c.Generate(context.Background(), r)
 			if err != nil {
 				t.Fatal(err)
 			}
-			wantModel, _ := OpenRouterModel(model)
-			if body["model"] != wantModel {
-				t.Fatalf("model = %v", body["model"])
+			if body["model"] != tc.id {
+				t.Fatalf("model = %v, want %s", body["model"], tc.id)
 			}
 			refs, ok := body["input_references"].([]any)
 			if !ok || len(refs) != 1 {
@@ -186,6 +195,7 @@ func TestOpenRouterRejectsUnsupportedControls(t *testing.T) {
 		want    string
 	}{
 		{"mask", Request{Model: GPTImage25Model, Mask: "mask.png", InputImages: []string{"image.png"}}, "-mask"},
+		{"2.6 mask", Request{Model: "openai/gpt-image-2.6-sunburst", Mask: "mask.png", InputImages: []string{"image.png"}}, "OpenRouter does not support -mask"},
 		{"music", Request{Model: MusicModel}, "does not support"},
 		{"references", Request{Model: Seedance25VideoModel, ReferenceVideos: []string{"clip.mp4"}}, "image references only"},
 		{"resolution", Request{Model: KlingVideoModel, VideoResolution: "1080p"}, "supports 720p"},

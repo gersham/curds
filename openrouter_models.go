@@ -4,8 +4,11 @@ import "strings"
 
 // OpenRouter mappings are deliberately explicit: a similarly named model is
 // not necessarily the same model or generation contract. Verified against the
-// public image, video and speech catalogs on 2026-10-08.
+// public image, video and speech catalogs on 2026-10-08, with GPT Image 2.6
+// added on 2026-12-04.
 var openRouterModels = []struct{ model, id string }{
+	{GPTImage26Model, "openai/gpt-image-2.6-flare"},
+	{GPTImage26SunburstModel, "openai/gpt-image-2.6-sunburst"},
 	{GPTImage25Model, "openai/gpt-image-2.5-flare"},
 	{GPTImage25SunburstModel, "openai/gpt-image-2.5-sunburst"},
 	{GPTImage2Model, "openai/gpt-image-2"},

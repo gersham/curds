@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20261204.0
+
+- Add GPT Image 2.6 Flare (`gpt-image-2.6`) and Sunburst
+  (`gpt-image-2.6-sunburst`) on OpenAI, Replicate, and OpenRouter.
+  Both use the same image options as 2.5.
+- The OpenAI provider defaults to 2.6 Flare. The shipped `sunburst` alias
+  selects 2.6 Sunburst, including in older configs. Custom bindings and
+  versioned GPT Image keys keep their targets. Nano Banana 2.1 is the overall default.
+
 ## 0.20261010.0
 
 - Make `nano-banana-2.1` the default image model. Replicate uses

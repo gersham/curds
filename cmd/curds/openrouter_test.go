@@ -35,7 +35,12 @@ func TestOpenRouterCLISelection(t *testing.T) {
 		{"default image", "", `openrouter="router"`, "", "openrouter", "google/gemini-nano-banana-2.1"},
 		{"openai key does not replace nano banana", "", `openrouter="router"` + "\n" + `openai="openai"`, "", "openrouter", "google/gemini-nano-banana-2.1"},
 		{"replicate preferred for nano banana", "", `openrouter="router"` + "\n" + `replicate="replicate"`, "", "replicate", "google/nano-banana-2.1"},
-		{"openai only falls back to flare", "", `openai="openai"`, "", "openai", "gpt-image-2.5-flare"},
+		{"openai only falls back to flare", "", `openai="openai"`, "", "openai", "gpt-image-2.6-flare"},
+		{"explicit openai default", "", `openai="openai"`, "openai", "openai", "gpt-image-2.6-flare"},
+		{"2.6 flare on router", "gpt-image-2.6", `openrouter="router"`, "", "openrouter", "openai/gpt-image-2.6-flare"},
+		{"sunburst alias", "sunburst", `replicate="replicate"`, "", "replicate", "openai/gpt-image-2.6-sunburst"},
+		{"raw flare through replicate", "gpt-image-2.6-flare", `replicate="replicate"`, "", "replicate", "openai/gpt-image-2.6-flare"},
+		{"raw 2.6 sunburst through openai", "openai/gpt-image-2.6-sunburst", `openai="openai"`, "", "openai", "gpt-image-2.6-sunburst"},
 		{"replicate supports 2.5", "gpt-image-2.5", "openrouter=\"router\"\nreplicate=\"replicate\"", "", "replicate", "openai/gpt-image-2.5-flare"},
 		{"direct image", "gpt-image-2.5", "openrouter=\"router\"\nopenai=\"openai\"", "", "openai", "gpt-image-2.5-flare"},
 		{"replicate first", "flux-2-pro", "openrouter=\"router\"\nreplicate=\"replicate\"", "", "replicate", "black-forest-labs/flux-2-pro"},
@@ -129,7 +134,7 @@ func TestHelpExplainsKeyCapabilitiesAndV4Priority(t *testing.T) {
 		"OR only   Rep only  OR + Rep  OR + Rep + EL",
 		"ElevenLabs v4 -> OpenRouter v4 -> Replicate v3",
 		"ElevenLabs speech            OR v4     Rep v3    OR v4     EL v4",
-		"GPT Image 2.5 / Sunburst      OR        Rep       Rep       Rep",
+		"GPT Image 2.6 / 2.5          OR        Rep       Rep       Rep",
 		"OPENROUTER_API_KEY + REPLICATE_API_TOKEN",
 	} {
 		if !strings.Contains(strings.Join(strings.Fields(helpText()), " "), strings.Join(strings.Fields(want), " ")) {

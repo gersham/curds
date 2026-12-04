@@ -69,26 +69,34 @@ number_of_images = 1
 # Models. Each entry maps a logical key (used with -model) to the
 # provider-specific model identifier. Add more as you go.
 
-# gpt-image-2.5 Flare. -model gpt-image-2.5 resolves to the
-# gpt-image-2.5-flare id. Fast everyday 2.5, and OpenAI's own default.
-[models.gpt-image-2.5]
+# GPT Image 2.6 Flare for fast iteration. This is curds' OpenAI default.
+[models."gpt-image-2.6"]
+openai_name = "gpt-image-2.6-flare"
+replicate_name = "openai/gpt-image-2.6-flare"
+openrouter_name = "openai/gpt-image-2.6-flare"
+
+# GPT Image 2.6 Sunburst for detailed work. Also selectable with -model sunburst.
+[models."gpt-image-2.6-sunburst"]
+openai_name = "gpt-image-2.6-sunburst"
+replicate_name = "openai/gpt-image-2.6-sunburst"
+openrouter_name = "openai/gpt-image-2.6-sunburst"
+[models.sunburst]
+openai_name = "gpt-image-2.6-sunburst"
+replicate_name = "openai/gpt-image-2.6-sunburst"
+openrouter_name = "openai/gpt-image-2.6-sunburst"
+
+# Select GPT Image 2.5 explicitly with either versioned key.
+[models."gpt-image-2.5"]
 openai_name = "gpt-image-2.5-flare"
 replicate_name = "openai/gpt-image-2.5-flare"
 openrouter_name = "openai/gpt-image-2.5-flare"
 
-# GPT Image 2.5 Sunburst, the larger 2.5 model. Higher quality, longer
-# generation. -model gpt-image-2.5-sunburst or -model sunburst.
-[models.gpt-image-2.5-sunburst]
-openai_name = "gpt-image-2.5-sunburst"
-replicate_name = "openai/gpt-image-2.5-sunburst"
-openrouter_name = "openai/gpt-image-2.5-sunburst"
-[models.sunburst]
+[models."gpt-image-2.5-sunburst"]
 openai_name = "gpt-image-2.5-sunburst"
 replicate_name = "openai/gpt-image-2.5-sunburst"
 openrouter_name = "openai/gpt-image-2.5-sunburst"
 
-# gpt-image-2, the previous generation. Same request surface as 2.5; select it
-# explicitly with -model gpt-image-2 when you want the older look.
+# Select the original GPT Image 2 with -model gpt-image-2.
 [models.gpt-image-2]
 openai_name = "gpt-image-2"
 replicate_name = "openai/gpt-image-2"
@@ -271,9 +279,11 @@ var builtinModels = map[string]ModelConfig{
 	"tts-gemini-3.8":         {OpenRouterName: "google/gemini-3.8-flash-tts"},
 	"tts-gemini-3.8-lite":    {OpenRouterName: "google/gemini-3.8-flash-lite-tts"},
 	"tts-gemini-3.1":         {ReplicateName: "google/gemini-3.1-flash-tts", OpenRouterName: "google/gemini-3.1-flash-tts-preview"},
+	"gpt-image-2.6":          {OpenAIName: "gpt-image-2.6-flare", ReplicateName: "openai/gpt-image-2.6-flare", OpenRouterName: "openai/gpt-image-2.6-flare"},
+	"gpt-image-2.6-sunburst": {OpenAIName: "gpt-image-2.6-sunburst", ReplicateName: "openai/gpt-image-2.6-sunburst", OpenRouterName: "openai/gpt-image-2.6-sunburst"},
 	"gpt-image-2.5":          {OpenAIName: "gpt-image-2.5-flare", ReplicateName: "openai/gpt-image-2.5-flare", OpenRouterName: "openai/gpt-image-2.5-flare"},
 	"gpt-image-2.5-sunburst": {OpenAIName: "gpt-image-2.5-sunburst", ReplicateName: "openai/gpt-image-2.5-sunburst", OpenRouterName: "openai/gpt-image-2.5-sunburst"},
-	"sunburst":               {OpenAIName: "gpt-image-2.5-sunburst", ReplicateName: "openai/gpt-image-2.5-sunburst", OpenRouterName: "openai/gpt-image-2.5-sunburst"},
+	"sunburst":               {OpenAIName: "gpt-image-2.6-sunburst", ReplicateName: "openai/gpt-image-2.6-sunburst", OpenRouterName: "openai/gpt-image-2.6-sunburst"},
 	"gpt-image-2":            {OpenAIName: "gpt-image-2", ReplicateName: "openai/gpt-image-2", OpenRouterName: "openai/gpt-image-2"},
 	"flux-2-pro":             {ReplicateName: "black-forest-labs/flux-2-pro", OpenRouterName: "black-forest-labs/flux.2-pro"},
 	"nano-banana-2":          {ReplicateName: "google/nano-banana-2", OpenRouterName: "google/gemini-3.1-flash-image"},
@@ -428,6 +438,14 @@ func (c *Config) applyZeroDefaults() {
 			continue
 		}
 		// Upgrade only known built-in mappings. Preserve custom model bindings.
+		if key == "sunburst" {
+			old := builtinModels["gpt-image-2.5-sunburst"]
+			// Before v0.8.0 the shipped alias bound only OpenAI.
+			if existing == old || existing == (ModelConfig{OpenAIName: old.OpenAIName}) {
+				c.Models[key] = m
+				continue
+			}
+		}
 		if key == "tts" && existing.OpenRouterName == "google/gemini-3.1-flash-tts-preview" &&
 			existing.ReplicateName == m.ReplicateName && existing.OpenAIName == "" && existing.XaiName == "" {
 			existing.OpenRouterName = m.OpenRouterName

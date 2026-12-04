@@ -20,6 +20,8 @@ func TestReplicateNewImageContracts(t *testing.T) {
 		{"flux3", Flux3ImageModel, Request{ImageResolution: "1.5k", InputImages: []string{"https://example.com/ref.png"}}, map[string]any{"resolution": "1.5k", "output_format": "png"}, []string{"input_images", "image_input", "width", "height"}},
 		{"flare", ReplicateGPTImage25Model, Request{Size: "2048x1152", Background: "transparent", OutputCompression: 81, User: "user-123"}, map[string]any{"aspect_ratio": "2048x1152", "background": "transparent", "output_compression": float64(81), "user_id": "user-123"}, nil},
 		{"sunburst", ReplicateGPTImage25SunburstModel, Request{AspectRatio: "16:9", Quality: "max"}, map[string]any{"aspect_ratio": "16:9", "quality": "max"}, nil},
+		{"2.6 flare", ReplicateGPTImage26Model, Request{Size: "2048x1152", Background: "transparent", OutputCompression: 81, User: "user-123"}, map[string]any{"aspect_ratio": "2048x1152", "background": "transparent", "output_compression": float64(81), "user_id": "user-123"}, nil},
+		{"2.6 sunburst", ReplicateGPTImage26SunburstModel, Request{AspectRatio: "16:9", Quality: "max", InputImages: []string{"https://example.com/ref.png"}}, map[string]any{"aspect_ratio": "16:9", "quality": "max"}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var input map[string]any
@@ -71,6 +73,11 @@ func TestReplicateNewImageContracts(t *testing.T) {
 					t.Fatal(input)
 				}
 			}
+			if tc.model == ReplicateGPTImage26SunburstModel {
+				if refs, ok := input["input_images"].([]any); !ok || len(refs) != 1 || refs[0] != "https://example.com/ref.png" {
+					t.Fatalf("input_images = %v", input["input_images"])
+				}
+			}
 		})
 	}
 }
@@ -89,6 +96,10 @@ func TestNewModelValidation(t *testing.T) {
 		{"legacy alpha", Request{Model: ReplicateGPTImage2Model, Background: "transparent"}, "requires GPT Image 2.5"},
 		{"replicate custom size", Request{Model: ReplicateGPTImage25Model, Size: "1920x1080"}, "does not support this size"},
 		{"replicate unknown ratio", Request{Model: ReplicateGPTImage25Model, AspectRatio: "bogus"}, "does not support this size"},
+		{"2.6 custom size", Request{Model: ReplicateGPTImage26Model, Size: "1920x1080"}, "does not support this size"},
+		{"2.6 pinned sunburst mask", Request{Model: ReplicateGPTImage26SunburstModel + ":abc", Mask: "mask.png"}, "does not support -mask"},
+		{"2.6 alpha jpeg", Request{Model: ReplicateGPTImage26SunburstModel, Background: "transparent", OutputFormat: "jpeg"}, "png or webp"},
+		{"2.6 refs", Request{Model: ReplicateGPTImage26Model, InputImages: make([]string, 17)}, "at most 16"},
 		{"new tts on replicate", Request{Model: TTSGemini38Model, OutputFormat: "mp3"}, "requires -provider openrouter"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -106,8 +117,8 @@ func TestNewModelValidation(t *testing.T) {
 }
 
 func TestImageDefaults(t *testing.T) {
-	if DefaultOpenAIModel != GPTImage25Model {
-		t.Fatalf("OpenAI default = %q, want Flare", DefaultOpenAIModel)
+	if DefaultOpenAIModel != GPTImage26Model {
+		t.Fatalf("OpenAI default = %q, want GPT Image 2.6 Flare", DefaultOpenAIModel)
 	}
 	if DefaultReplicateModel != NanoBanana21ImageModel {
 		t.Fatalf("Replicate default = %q, want nano-banana-2.1", DefaultReplicateModel)

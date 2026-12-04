@@ -24,14 +24,17 @@ OpenRouter does not outrank a native key from the environment.
 ## Coverage and model mapping
 
 The OpenRouter column was checked against its public image, video, and speech
-catalogs on 2026-10-08. A dash means curds does not route that model through
+catalogs on 2026-10-08. GPT Image 2.6 mappings were verified on 2026-12-04.
+A dash means curds does not route that model through
 OpenRouter. New catalog models are not automatically substituted for existing
 models.
 
 | Generation | Curds model | Preferred routes, in order | OpenRouter model ID |
 | --- | --- | --- | --- |
+| Image generation / reference edits | `gpt-image-2.6` (OpenAI default) | OpenAI → Replicate → OpenRouter | `openai/gpt-image-2.6-flare` |
+| Image generation / reference edits | `gpt-image-2.6-sunburst`, `sunburst` | OpenAI → Replicate → OpenRouter | `openai/gpt-image-2.6-sunburst` |
 | Image generation / reference edits | `gpt-image-2.5` | OpenAI → Replicate → OpenRouter | `openai/gpt-image-2.5-flare` |
-| Image generation / reference edits | `gpt-image-2.5-sunburst`, `sunburst` | OpenAI → Replicate → OpenRouter | `openai/gpt-image-2.5-sunburst` |
+| Image generation / reference edits | `gpt-image-2.5-sunburst` | OpenAI → Replicate → OpenRouter | `openai/gpt-image-2.5-sunburst` |
 | Image generation / reference edits | `gpt-image-2` | OpenAI → Replicate → OpenRouter | `openai/gpt-image-2` |
 | Image generation / reference edits | `flux-2-pro` | Replicate → OpenRouter | `black-forest-labs/flux.2-pro` |
 | Image generation / reference edits | `nano-banana-2` | Replicate → OpenRouter | `google/gemini-3.1-flash-image` |
@@ -90,13 +93,13 @@ Equivalent environment variables are `OPENROUTER_API_KEY`,
 optional additions, named `OPENAI_API_KEY` and `XAI_API_KEY`.
 
 With the two baseline keys, Gemini 3.8 and ElevenLabs v4 speech use
-OpenRouter; GPT Image 2.5 and most other wrapped models use Replicate. Adding an ElevenLabs key
+OpenRouter. GPT Image 2.6 and most other wrapped models use Replicate. Adding an ElevenLabs key
 moves its speech/music to the direct route.
 OpenAI speech and masked image edits still require an OpenAI key.
 
 ```bash
 # Automatically use the best configured key for this model.
-curds -no-tui -model gpt-image-2.5 -prompt "A red panda astronaut" -output panda.png
+curds -no-tui -model gpt-image-2.6 -prompt "A red panda astronaut" -output panda.png
 
 # Force the OpenRouter route even if Replicate is configured.
 curds -no-tui -provider openrouter -model nano-banana-2 -prompt "A red panda astronaut" -output panda.png

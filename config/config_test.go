@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/BurntSushi/toml"
 )
 
 func TestLoadOrCreateAtCreatesDefault(t *testing.T) {
@@ -248,6 +250,57 @@ func TestResolveModel(t *testing.T) {
 	}
 }
 
+func TestGPTImageModelMappings(t *testing.T) {
+	// Check the shipped TOML directly so backfill cannot hide a misspelled key.
+	var shipped Config
+	if _, err := toml.Decode(DefaultTOML, &shipped); err != nil {
+		t.Fatal(err)
+	}
+	var backfilled Config
+	backfilled.applyZeroDefaults()
+	for _, tc := range []struct{ key, id string }{
+		{"gpt-image-2.6", "gpt-image-2.6-flare"},
+		{"gpt-image-2.6-sunburst", "gpt-image-2.6-sunburst"},
+		{"sunburst", "gpt-image-2.6-sunburst"},
+		{"gpt-image-2.5", "gpt-image-2.5-flare"},
+		{"gpt-image-2.5-sunburst", "gpt-image-2.5-sunburst"},
+		{"gpt-image-2", "gpt-image-2"},
+	} {
+		for name, cfg := range map[string]*Config{"shipped": &shipped, "backfilled": &backfilled} {
+			want := ModelConfig{OpenAIName: tc.id, ReplicateName: "openai/" + tc.id, OpenRouterName: "openai/" + tc.id}
+			if got := cfg.Models[tc.key]; got != want {
+				t.Errorf("%s model %q = %+v, want %+v", name, tc.key, got, want)
+			}
+		}
+	}
+}
+
+func TestSunburstConfigUpgrade(t *testing.T) {
+	old := builtinModels["gpt-image-2.5-sunburst"]
+	current := builtinModels["gpt-image-2.6-sunburst"]
+	custom := old
+	custom.OpenRouterName = "custom/sunburst"
+	for _, tc := range []struct {
+		name        string
+		input, want ModelConfig
+	}{
+		{"shipped three-provider alias", old, current},
+		{"shipped OpenAI-only alias", ModelConfig{OpenAIName: old.OpenAIName}, current},
+		{"custom provider binding", custom, custom},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := Config{DefaultModel: "gpt-image-2.5", Models: map[string]ModelConfig{"sunburst": tc.input}}
+			cfg.applyZeroDefaults()
+			if got := cfg.Models["sunburst"]; got != tc.want {
+				t.Errorf("sunburst = %+v, want %+v", got, tc.want)
+			}
+			if got := ResolveModel(&cfg, "", "openai"); got != "gpt-image-2.5-flare" {
+				t.Errorf("configured default = %q, want gpt-image-2.5-flare", got)
+			}
+		})
+	}
+}
+
 // A config file written before minimax-h3 existed must still resolve the key,
 // otherwise -model minimax-h3 reaches Replicate as a raw name.
 func TestApplyZeroDefaultsBackfillsBuiltinModels(t *testing.T) {
@@ -263,7 +316,7 @@ func TestApplyZeroDefaultsBackfillsBuiltinModels(t *testing.T) {
 	if got := ResolveModel(cfg, "gpt-image-2.5-sunburst", "openai"); got != "gpt-image-2.5-sunburst" {
 		t.Errorf("backfilled gpt-image-2.5-sunburst: %q", got)
 	}
-	if got := ResolveModel(cfg, "sunburst", "openai"); got != "gpt-image-2.5-sunburst" {
+	if got := ResolveModel(cfg, "sunburst", "openai"); got != "gpt-image-2.6-sunburst" {
 		t.Errorf("backfilled sunburst: %q", got)
 	}
 	if got := ResolveModel(cfg, "minimax-h3", "replicate"); got != "minimax/h3" {

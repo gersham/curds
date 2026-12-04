@@ -95,6 +95,10 @@ func resolveRawModel(key, provider string) string {
 			return curds.ReplicateGPTImage25Model
 		case curds.GPTImage25SunburstModel:
 			return curds.ReplicateGPTImage25SunburstModel
+		case curds.GPTImage26Model:
+			return curds.ReplicateGPTImage26Model
+		case curds.GPTImage26SunburstModel:
+			return curds.ReplicateGPTImage26SunburstModel
 		}
 	}
 	if provider == curds.ProviderElevenLabs && curds.IsElevenLabsDirectTTSModel(canonical) {

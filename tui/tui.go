@@ -833,7 +833,7 @@ func buildSettingsForm(v *settingsFormValues) *huh.Form {
 				Options(
 					huh.NewOption("auto", "auto"),
 					huh.NewOption("opaque", "opaque"),
-					huh.NewOption("transparent (GPT Image 2.5)", "transparent"),
+					huh.NewOption("transparent (GPT Image 2.5 or 2.6)", "transparent"),
 				).
 				Value(&v.Background),
 			huh.NewSelect[string]().

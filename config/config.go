@@ -75,7 +75,14 @@ openai_name = "gpt-image-2.6-flare"
 replicate_name = "openai/gpt-image-2.6-flare"
 openrouter_name = "openai/gpt-image-2.6-flare"
 
-# GPT Image 2.6 Sunburst for detailed work. Also selectable with -model sunburst.
+# Always the newest GPT Image Flare (now 2.6). Moves to each new version.
+[models."gpt-image-latest"]
+openai_name = "gpt-image-2.6-flare"
+replicate_name = "openai/gpt-image-2.6-flare"
+openrouter_name = "openai/gpt-image-2.6-flare"
+
+# GPT Image 2.6 Sunburst for detailed work. -model sunburst is always the
+# newest Sunburst.
 [models."gpt-image-2.6-sunburst"]
 openai_name = "gpt-image-2.6-sunburst"
 replicate_name = "openai/gpt-image-2.6-sunburst"
@@ -283,6 +290,7 @@ var builtinModels = map[string]ModelConfig{
 	"gpt-image-2.6-sunburst": {OpenAIName: "gpt-image-2.6-sunburst", ReplicateName: "openai/gpt-image-2.6-sunburst", OpenRouterName: "openai/gpt-image-2.6-sunburst"},
 	"gpt-image-2.5":          {OpenAIName: "gpt-image-2.5-flare", ReplicateName: "openai/gpt-image-2.5-flare", OpenRouterName: "openai/gpt-image-2.5-flare"},
 	"gpt-image-2.5-sunburst": {OpenAIName: "gpt-image-2.5-sunburst", ReplicateName: "openai/gpt-image-2.5-sunburst", OpenRouterName: "openai/gpt-image-2.5-sunburst"},
+	"gpt-image-latest":       {OpenAIName: "gpt-image-2.6-flare", ReplicateName: "openai/gpt-image-2.6-flare", OpenRouterName: "openai/gpt-image-2.6-flare"},
 	"sunburst":               {OpenAIName: "gpt-image-2.6-sunburst", ReplicateName: "openai/gpt-image-2.6-sunburst", OpenRouterName: "openai/gpt-image-2.6-sunburst"},
 	"gpt-image-2":            {OpenAIName: "gpt-image-2", ReplicateName: "openai/gpt-image-2", OpenRouterName: "openai/gpt-image-2"},
 	"flux-2-pro":             {ReplicateName: "black-forest-labs/flux-2-pro", OpenRouterName: "black-forest-labs/flux.2-pro"},
@@ -389,6 +397,19 @@ func LoadOrCreateAt(path string) (*Config, bool, error) {
 	return &cfg, created, nil
 }
 
+// isShippedGPTImageBinding reports whether b equals a built-in versioned GPT
+// Image mapping, including the OpenAI-only sunburst binding shipped before
+// v0.8.0.
+func isShippedGPTImageBinding(b ModelConfig) bool {
+	for _, key := range []string{"gpt-image-2", "gpt-image-2.5", "gpt-image-2.5-sunburst", "gpt-image-2.6", "gpt-image-2.6-sunburst"} {
+		m := builtinModels[key]
+		if b == m || b == (ModelConfig{OpenAIName: m.OpenAIName}) {
+			return true
+		}
+	}
+	return false
+}
+
 // applyZeroDefaults fills in sensible values when a field is zero so the
 // rest of the program can rely on them.
 func (c *Config) applyZeroDefaults() {
@@ -438,10 +459,10 @@ func (c *Config) applyZeroDefaults() {
 			continue
 		}
 		// Upgrade only known built-in mappings. Preserve custom model bindings.
-		if key == "sunburst" {
-			old := builtinModels["gpt-image-2.5-sunburst"]
-			// Before v0.8.0 the shipped alias bound only OpenAI.
-			if existing == old || existing == (ModelConfig{OpenAIName: old.OpenAIName}) {
+		// Tracking aliases follow the newest model. A binding that equals any
+		// shipped versioned GPT Image mapping is an old copy of the alias.
+		if key == "sunburst" || key == "gpt-image-latest" {
+			if isShippedGPTImageBinding(existing) {
 				c.Models[key] = m
 				continue
 			}

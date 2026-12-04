@@ -39,6 +39,8 @@ func TestOpenRouterCLISelection(t *testing.T) {
 		{"explicit openai default", "", `openai="openai"`, "openai", "openai", "gpt-image-2.6-flare"},
 		{"2.6 flare on router", "gpt-image-2.6", `openrouter="router"`, "", "openrouter", "openai/gpt-image-2.6-flare"},
 		{"sunburst alias", "sunburst", `replicate="replicate"`, "", "replicate", "openai/gpt-image-2.6-sunburst"},
+		{"latest alias", "gpt-image-latest", `replicate="replicate"`, "", "replicate", "openai/gpt-image-2.6-flare"},
+		{"latest alias on router", "gpt-image-latest", `openrouter="router"`, "", "openrouter", "openai/gpt-image-2.6-flare"},
 		{"raw flare through replicate", "gpt-image-2.6-flare", `replicate="replicate"`, "", "replicate", "openai/gpt-image-2.6-flare"},
 		{"raw 2.6 sunburst through openai", "openai/gpt-image-2.6-sunburst", `openai="openai"`, "", "openai", "gpt-image-2.6-sunburst"},
 		{"replicate supports 2.5", "gpt-image-2.5", "openrouter=\"router\"\nreplicate=\"replicate\"", "", "replicate", "openai/gpt-image-2.5-flare"},

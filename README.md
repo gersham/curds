@@ -7,7 +7,8 @@
 Generate images from the command line. The default image model is Nano Banana
 2.1 (`nano-banana-2.1`; Replicate `google/nano-banana-2.1`, OpenRouter
 `google/gemini-nano-banana-2.1`). For GPT Image 2.6, select Flare with
-`-model gpt-image-2.6` or Sunburst with `-model sunburst`. Both run on
+`-model gpt-image-2.6` or Sunburst with `-model sunburst`. `-model
+gpt-image-latest` always selects the newest Flare. Both run on
 direct OpenAI, Replicate, and OpenRouter. Also generates
 images/videos/music/speech via Replicate-hosted models such as
 Seedance 2.5 and Grok Imagine Video 1.5 (video), Kling 3.0, ElevenLabs Music
@@ -75,7 +76,7 @@ day would be `v0.20261008.1`. The `v0` prefix keeps the current Go module path
 compatible with Go's version rules.
 
 ```bash
-go install github.com/gersham/curds/cmd/curds@v0.20261204.0
+go install github.com/gersham/curds/cmd/curds@v0.20261204.1
 curds -version
 ```
 
@@ -245,7 +246,8 @@ Nano Banana 2.1 is the default (`nano-banana-2.1`). It routes to Replicate,
 then OpenRouter. `-model gpt-image-2.6` selects Flare for fast iteration.
 `-provider openai` defaults to this model. For detailed visual work, use
 `-model gpt-image-2.6-sunburst` or its alias `-model sunburst`.
-Both run on OpenAI, Replicate, and OpenRouter. To select an older version, use
+`-model gpt-image-latest` always selects the newest Flare and moves with each
+new version, as `sunburst` does for Sunburst. Both run on OpenAI, Replicate, and OpenRouter. To select an older version, use
 `gpt-image-2.5`, `gpt-image-2.5-sunburst`, or `gpt-image-2`.
 `nano-banana-2` and `flux-2-pro` also select their original versions.
 An existing config file keeps its `default_model`.

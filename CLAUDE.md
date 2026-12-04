@@ -7,7 +7,8 @@ project-local context. Keep it short and load-bearing.
 
 A Go CLI + library for generating images. The default image model is
 Nano Banana 2.1 (`nano-banana-2.1`). OpenAI defaults to GPT Image 2.6 Flare
-(`-model gpt-image-2.6`). The `sunburst` alias selects `gpt-image-2.6-sunburst`.
+(`-model gpt-image-2.6`). The `sunburst` alias selects `gpt-image-2.6-sunburst`,
+and `gpt-image-latest` selects the newest Flare (`gpt-image-2.6-flare`).
 Both work on OpenAI, Replicate, and OpenRouter. The versioned 2.5 keys
 (`gpt-image-2.5` and `gpt-image-2.5-sunburst`) still select 2.5.
 Also generates images/videos via Replicate-hosted models (FLUX.2 [pro], Nano Banana 2,
@@ -312,14 +313,17 @@ existed still resolve the key instead of passing it through raw.
 - `~/Desktop/curds/<ms>.<format>` — default output dir, auto-created
 - `.env` in cwd — read-only, optional
 
-## Image defaults (v0.20261204.0)
+## Image defaults (v0.20261204.1)
 
 A new config, and an empty `default_model`, uses `nano-banana-2.1`.
 Replicate's table default is `google/nano-banana-2.1`. OpenRouter's is
 `google/gemini-nano-banana-2.1`. OpenAI's table default is
 `gpt-image-2.6-flare`. Existing configs keep their `default_model`.
-Only the two shipped 2.5 `sunburst` bindings (OpenAI-only or all three
-providers) move to 2.6 in memory. Replicate 2.6 reuses the 2.5 size
+The tracking aliases `sunburst` and `gpt-image-latest` move to the newest
+model in memory when their config binding equals any shipped versioned GPT
+Image mapping (OpenAI-only or all three providers); custom bindings stay.
+When a new GPT Image version ships, repoint both aliases and add the new
+versioned keys to `isShippedGPTImageBinding`. Replicate 2.6 reuses the 2.5 size
 validation and input mapping.
 
 ## Model refresh (v0.8.0)

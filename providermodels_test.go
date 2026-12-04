@@ -86,6 +86,8 @@ func TestCheckProviderModel(t *testing.T) {
 			{ProviderOpenAI, "gpt-image-2.5-sunburst"},
 			{ProviderOpenAI, GPTImage25SunburstModel},
 			{ProviderOpenAI, "sunburst"},
+			{ProviderOpenAI, "gpt-image-latest"},
+			{ProviderReplicate, "gpt-image-latest"},
 			{ProviderXai, "grok-imagine-video"},
 			{ProviderReplicate, "gpt-image-2"},
 			{ProviderReplicate, "gpt-image-2.6"},

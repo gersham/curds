@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20261204.1
+
+- Add `gpt-image-latest`, which always selects the newest GPT Image Flare
+  (now `gpt-image-2.6-flare`) on OpenAI, Replicate, and OpenRouter. Like
+  `sunburst`, it moves to each new version; a config copy of a shipped
+  mapping upgrades, a custom binding stays.
+
 ## 0.20261204.0
 
 - Add GPT Image 2.6 Flare (`gpt-image-2.6`) and Sunburst

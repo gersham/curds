@@ -40,7 +40,7 @@ var newClient = curds.New
 
 // version is Go-compatible CalVer: 0.YYYYMMDD.N (UTC release date and
 // zero-based same-day release number). Keep the v0 prefix for this module path.
-const version = "0.20261204.0"
+const version = "0.20261204.1"
 
 // imageList accepts both repeated flags and comma-separated values.
 type imageList []string
@@ -1173,6 +1173,9 @@ MODELS
                            Use for fast iteration. Default for -provider openai.
   gpt-image-2.6-sunburst   GPT Image 2.6 Sunburst for detailed visual work.
                            Select with either the full key or -model sunburst.
+  gpt-image-latest         The newest GPT Image Flare (now gpt-image-2.6-flare).
+                           Moves to each new version; sunburst does the same
+                           for Sunburst.
   gpt-image-2.5            GPT Image 2.5 Flare.
   gpt-image-2.5-sunburst   GPT Image 2.5 Sunburst.
   flux-3                  FLUX.3 image generation/editing; 10 references,

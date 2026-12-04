@@ -24,6 +24,7 @@ var providerModels = map[string]providerModelSpec{
 	ProviderOpenAI: {
 		Default: DefaultOpenAIModel,
 		Supported: []string{
+			"gpt-image-latest",
 			"gpt-image-2.6",
 			"gpt-image-2.6-sunburst",
 			"gpt-image-2.5",
@@ -57,7 +58,7 @@ var providerModels = map[string]providerModelSpec{
 	ProviderReplicate: {
 		Default: DefaultReplicateModel,
 		Supported: []string{
-			"gpt-image-2.6", "gpt-image-2.6-sunburst", "sunburst",
+			"gpt-image-latest", "gpt-image-2.6", "gpt-image-2.6-sunburst", "sunburst",
 			"gpt-image-2.5", "gpt-image-2.5-sunburst", "nano-banana-2.1", "flux-3", "tts-gemini-3.1",
 			"gpt-image-2",
 			"flux-2-pro",

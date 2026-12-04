@@ -1,6 +1,6 @@
 # Curds CLI — full parameter reference
 
-This reference covers curds `0.20261204.0`. For other versions, check the
+This reference covers curds `0.20261204.1`. For other versions, check the
 installed `curds --help` output.
 
 Release tags use `v0.YYYYMMDD.N` (UTC date, then same-day revision starting
@@ -106,7 +106,8 @@ first/last-frame image-to-video, or reference-guided.
 stays pinned to 2. `-model gpt-image-2.6` selects Flare for fast iteration
 (OpenAI id `gpt-image-2.6-flare`). It is the OpenAI provider default.
 `-model gpt-image-2.6-sunburst` (alias `sunburst`) selects Sunburst for detailed
-work. Both have the same image options as 2.5 on each provider. Use
+work. `gpt-image-latest` always selects the newest Flare, and `sunburst` the
+newest Sunburst. Both have the same image options as 2.5 on each provider. Use
 `gpt-image-2.5`, `gpt-image-2.5-sunburst`, or `gpt-image-2` for earlier versions.
 
 FLUX.2 and Nano Banana 2 take references via `-input-image`, produce one
@@ -404,7 +405,7 @@ prefer specific keys. Use `-provider openrouter` to force this route.
 
 | Curds models | Preferred provider order | OpenRouter mapping |
 | --- | --- | --- |
-| `gpt-image-2.6`, `gpt-image-2.6-sunburst` (alias `sunburst`) | OpenAI, Replicate, OpenRouter | `openai/gpt-image-2.6-flare`, `openai/gpt-image-2.6-sunburst` |
+| `gpt-image-latest`, `gpt-image-2.6`, `gpt-image-2.6-sunburst` (alias `sunburst`) | OpenAI, Replicate, OpenRouter | `openai/gpt-image-2.6-flare`, `openai/gpt-image-2.6-sunburst` |
 | `gpt-image-2.5`, `gpt-image-2.5-sunburst` | OpenAI, Replicate, OpenRouter | `openai/gpt-image-2.5-flare`, `openai/gpt-image-2.5-sunburst` |
 | `gpt-image-2` | OpenAI, Replicate, OpenRouter | `openai/gpt-image-2` |
 | `flux-2-pro`, `nano-banana-2` | Replicate, OpenRouter | `black-forest-labs/flux.2-pro`, `google/gemini-3.1-flash-image` |

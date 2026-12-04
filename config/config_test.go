@@ -262,6 +262,7 @@ func TestGPTImageModelMappings(t *testing.T) {
 		{"gpt-image-2.6", "gpt-image-2.6-flare"},
 		{"gpt-image-2.6-sunburst", "gpt-image-2.6-sunburst"},
 		{"sunburst", "gpt-image-2.6-sunburst"},
+		{"gpt-image-latest", "gpt-image-2.6-flare"},
 		{"gpt-image-2.5", "gpt-image-2.5-flare"},
 		{"gpt-image-2.5-sunburst", "gpt-image-2.5-sunburst"},
 		{"gpt-image-2", "gpt-image-2"},
@@ -298,6 +299,36 @@ func TestSunburstConfigUpgrade(t *testing.T) {
 				t.Errorf("configured default = %q, want gpt-image-2.5-flare", got)
 			}
 		})
+	}
+}
+
+// gpt-image-latest tracks the newest Flare: a copy of any shipped versioned
+// GPT Image binding moves to the current target; a custom binding stays.
+func TestGPTImageLatestConfigUpgrade(t *testing.T) {
+	current := builtinModels["gpt-image-2.6"]
+	custom := ModelConfig{OpenAIName: "my-image-model"}
+	for _, tc := range []struct {
+		name        string
+		input, want ModelConfig
+	}{
+		{"older shipped 2.5 binding", builtinModels["gpt-image-2.5"], current},
+		{"current binding", current, current},
+		{"custom binding", custom, custom},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := Config{Models: map[string]ModelConfig{"gpt-image-latest": tc.input}}
+			cfg.applyZeroDefaults()
+			if got := cfg.Models["gpt-image-latest"]; got != tc.want {
+				t.Errorf("gpt-image-latest = %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+	cfg := Config{DefaultModel: "gpt-image-latest"}
+	cfg.applyZeroDefaults()
+	for provider, want := range map[string]string{"openai": "gpt-image-2.6-flare", "replicate": "openai/gpt-image-2.6-flare", "openrouter": "openai/gpt-image-2.6-flare"} {
+		if got := ResolveModel(&cfg, "", provider); got != want {
+			t.Errorf("default gpt-image-latest on %s = %q, want %q", provider, got, want)
+		}
 	}
 }
 

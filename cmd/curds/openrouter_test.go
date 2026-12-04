@@ -64,6 +64,10 @@ func TestOpenRouterCLISelection(t *testing.T) {
 		{"seedance", "seedance-2.5", `openrouter="router"`, "", "openrouter", "bytedance/seedance-2.5"},
 		{"nano21", "nano-banana-2.1", `replicate="replicate"`, "", "replicate", "google/nano-banana-2.1"},
 		{"flux3", "flux-3", `replicate="replicate"`, "", "replicate", "black-forest-labs/flux-3-image"},
+		{"flux3 on router", "flux-3", `openrouter="router"`, "", "openrouter", "black-forest-labs/flux-3-image"},
+		{"flux3.1", "flux-3.1", "openrouter=\"router\"\nreplicate=\"replicate\"", "", "openrouter", "black-forest-labs/flux-3-1-image"},
+		{"mai", "mai-image-2.7", "openrouter=\"router\"\nopenai=\"openai\"", "", "openrouter", "microsoft/mai-image-2.7"},
+		{"mai flash", "mai-image-2.7-flash", `openrouter="router"`, "", "openrouter", "microsoft/mai-image-2.7-flash"},
 		{"new gemini before old", "tts", "openrouter=\"router\"\nreplicate=\"replicate\"", "", "openrouter", "google/gemini-3.8-flash-tts"},
 		{"explicit old gemini", "tts-gemini-3.1", "openrouter=\"router\"\nreplicate=\"replicate\"", "", "replicate", "google/gemini-3.1-flash-tts"},
 		{"kling", "kling-v3", `openrouter="router"`, "", "openrouter", "kwaivgi/kling-v3.0-std"},
@@ -117,6 +121,55 @@ func TestOpenRouterMissingCoverageFailsBeforeNetwork(t *testing.T) {
 	var usage *usageError
 	if !errors.As(err, &usage) || !strings.Contains(err.Error(), "does not support") {
 		t.Fatal(err)
+	}
+}
+
+func TestOpenRouterOnlyImagesRejectMissingKeyOrWrongProvider(t *testing.T) {
+	old := newClient
+	t.Cleanup(func() { newClient = old })
+	newClient = func() *curds.Client { t.Fatal("unexpected client dispatch"); return nil }
+	for _, tc := range []struct{ model, tokens, pin, want string }{
+		{"flux-3.1", `replicate="replicate"`, "", "OPENROUTER_API_KEY"},
+		{"mai-image-2.7", `openai="openai"`, "", "OPENROUTER_API_KEY"},
+		{"mai-image-2.7-flash", `replicate="replicate"`, "", "OPENROUTER_API_KEY"},
+		{"flux-3.1", `replicate="replicate"`, "replicate", "does not support"},
+		{"microsoft/mai-image-2.7", `replicate="replicate"`, "replicate", "does not support"},
+		{"microsoft/mai-image-2.7-flash", `openai="openai"`, "openai", "does not support"},
+	} {
+		t.Run(tc.model+"/"+tc.pin, func(t *testing.T) {
+			ttsTestEnv(t)
+			writeConfigTokens(t, tc.tokens)
+			args := []string{"-no-tui", "-model", tc.model, "-prompt", "test", "-output", filepath.Join(t.TempDir(), "out.png")}
+			if tc.pin != "" {
+				args = append(args, "-provider", tc.pin)
+			}
+			_, _, err := runRealMainLogged(t, args)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("got %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+func TestOpenRouterImageCLIValidation(t *testing.T) {
+	ttsTestEnv(t)
+	writeConfigTokens(t, `openrouter="router"`)
+	withClient(t, &curds.Client{})
+	for _, tc := range []struct{ model, flag, value, want string }{
+		{"flux-3.1", "-quality", "medium", "auto, low, high, xhigh, or max"},
+		{"flux-3.1", "-image-resolution", "768", "-image-resolution"},
+		{"mai-image-2.7", "-quality", "high", "-quality"},
+		{"mai-image-2.7", "-size", "1024x1024", "-size"},
+		{"mai-image-2.7-flash", "-number-of-images", "0", "-number-of-images"},
+		{"mai-image-2.7-flash", "-number-of-images", "2", "one image"},
+	} {
+		t.Run(tc.model+"/"+tc.flag+"/"+tc.value, func(t *testing.T) {
+			args := []string{"-no-tui", "-model", tc.model, tc.flag, tc.value, "-prompt", "test", "-output", filepath.Join(t.TempDir(), "out.png")}
+			_, _, err := runRealMainLogged(t, args)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("got %v, want %q", err, tc.want)
+			}
+		})
 	}
 }
 

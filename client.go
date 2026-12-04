@@ -1309,12 +1309,14 @@ func SeedanceAspectRatiosFor(model string) map[string]bool {
 }
 
 // MaxInputImagesFor returns the cap on -input-image entries for the resolved
-// model. Image models share the generic cap; the Seedance versions accept a
-// first frame on top of their own model-aware reference cap, and validate
-// that themselves.
+// model. FLUX 3/3.1, MAI and Nano Banana 2.1 use their own reference limits.
+// Seedance accepts a first frame on top of its reference cap.
 func MaxInputImagesFor(model string) int {
-	if IsFlux3ImageModel(model) {
+	if IsFlux3ImageModel(model) || canonicalModel(model) == Flux31ImageModel {
 		return 10
+	}
+	if isMAIImageModel(model) {
+		return 5
 	}
 	if matchesReplicateModel(model, NanoBanana21ImageModel) {
 		return 14

@@ -40,7 +40,7 @@ var newClient = curds.New
 
 // version is Go-compatible CalVer: 0.YYYYMMDD.N (UTC release date and
 // zero-based same-day release number). Keep the v0 prefix for this module path.
-const version = "0.20261204.1"
+const version = "0.20261204.2"
 
 // imageList accepts both repeated flags and comma-separated values.
 type imageList []string
@@ -776,7 +776,7 @@ func parseFlags() (*cliOptions, error) {
 	flag.StringVar(&opts.quality, "quality", "", "Quality: low, medium, high, xhigh, max, auto")
 	flag.IntVar(&opts.numImages, "number-of-images", 0, "Number of images (1-10)")
 	flag.IntVar(&opts.outputCompression, "output-compression", -1, "Output compression 0-100 (openai webp/jpeg)")
-	flag.StringVar(&opts.background, "background", "", "Background: auto, opaque, transparent (GPT Image 2.5/2.6 PNG/WebP)")
+	flag.StringVar(&opts.background, "background", "", "Background: auto, opaque, transparent (GPT Image 2.5/2.6 or MAI-Image-2.7/Flash with PNG/WebP)")
 	flag.StringVar(&opts.moderation, "moderation", "", "Moderation: auto, low")
 	flag.StringVar(&opts.user, "user", "", "End-user identifier (openai only)")
 	flag.StringVar(&opts.replicateBYOKey, "replicate-openai-api-key", "", "BYO OpenAI key for Replicate (replicate provider only)")
@@ -788,7 +788,7 @@ func parseFlags() (*cliOptions, error) {
 	flag.Var(&opts.referenceVideos, "reference-video", "Seedance reference video(s); repeat or comma-separate (2.5 up to 10, 2.0 up to 3)")
 	flag.Var(&opts.referenceAudios, "reference-audio", "Seedance reference audio(s); repeat or comma-separate (2.5 up to 10, 2.0 up to 3)")
 	flag.IntVar(&opts.videoDuration, "video-duration", 0, "Video duration in seconds: Grok/xai 1-15; Seedance 2.5 -1 or 4-30; Seedance 2.0 -1 or 4-15 (default: 5)")
-	flag.StringVar(&opts.imageResolution, "image-resolution", "", "Image resolution: flux-2-pro 0.5mp/1mp/2mp/4mp; flux-3 768sq/1k/1.5k/2k/4k; nano-banana-2/2.1 1k/2k/4k")
+	flag.StringVar(&opts.imageResolution, "image-resolution", "", "Image resolution: flux-2-pro 0.5mp/1mp/2mp/4mp; flux-3 768sq/1k/1.5k/2k/4k; flux-3.1 1k/1.5k/2k/2.5k/3.5k/4k; nano-banana-2/2.1 1k/2k/4k")
 	flag.StringVar(&opts.videoResolution, "video-resolution", "", "Video resolution: Kling 720p/1080p/4k (default: 1080p); MiniMax H3 768p/2k (default: 768p); Grok/xai 480p/720p; Seedance 2.5 480p/720p, Seedance 2.0 also 1080p (default: 720p)")
 	flag.BoolVar(&opts.noAudio, "no-audio", false, "Disable Seedance synchronized audio generation")
 	flag.BoolVar(&opts.stripAudio, "strip-audio", true, "Strip the audio track from generated videos via ffmpeg if installed (default: true)")
@@ -834,6 +834,11 @@ func parseFlags() (*cliOptions, error) {
 	}
 
 	opts.provider = strings.ToLower(strings.TrimSpace(opts.provider))
+	// Zero means "use the default" inside Request, but an explicit CLI count
+	// must be in range before applyConfigDefaults replaces that sentinel.
+	if flagWasSet("number-of-images") && (opts.numImages < 1 || opts.numImages > 10) {
+		return nil, &usageError{err: fmt.Errorf("-number-of-images must be 1-10, got %d", opts.numImages)}
+	}
 	if opts.outputCompression > 100 {
 		return nil, &usageError{err: fmt.Errorf("output-compression must be 0-100, got %d", opts.outputCompression)}
 	}
@@ -1022,7 +1027,8 @@ SYNOPSIS
 
 DESCRIPTION
   Generates images using nano-banana-2.1 (default; GPT Image 2.6, 2.5, 2,
-  FLUX.2 [pro], FLUX.3, and Nano Banana 2 are also available), videos with Seedance 2.5 on Replicate
+  FLUX.2 [pro], FLUX 3/3.1, MAI-Image-2.7/Flash, and Nano Banana 2 are
+  also available), videos with Seedance 2.5 on Replicate
   (default for mp4; Seedance 2.0 for 1080p, Kling 3.0, MiniMax H3, Grok
   Imagine Video also selectable), music and sound effects with ElevenLabs
   Music (-model music), MiniMax Music 2.6 (-model music-vocal) and Stable
@@ -1062,6 +1068,7 @@ PROVIDERS
                         POST /api/v1/videos + job polling/content
                         POST /api/v1/audio/speech
              Default image: google/gemini-nano-banana-2.1
+             OpenRouter-only images: flux-3.1, mai-image-2.7, mai-image-2.7-flash.
              Gemini 3.8: -model tts-gemini-3.8 / tts-gemini-3.8-lite
              Mapped models: GPT Image 2.6/2.5/2, FLUX.2/3, Nano Banana 2/2.1,
                             Seedance 2.5/2, Kling 3.0, MiniMax H3, Grok video,
@@ -1145,7 +1152,8 @@ CAPABILITIES BY CONFIGURED KEYS
   Method                       OR only   Rep only  OR + Rep  OR + Rep + EL
   ---------------------------  --------  --------  --------  -------------
   GPT Image 2.6 / 2.5          OR        Rep       Rep       Rep
-  GPT 2 / FLUX / Nano 2.1      OR        Rep       Rep       Rep
+  GPT 2 / FLUX 2/3 / Nano 2.1  OR        Rep       Rep       Rep
+  FLUX 3.1 / MAI 2.7 / Flash   OR        -         OR        OR
   Reference-image edits        OR        Rep       Rep       Rep
   Seedance/Kling/H3/Grok 1.5   OR        Rep       Rep       Rep
   Native Grok video model      OR        -         OR        OR
@@ -1180,6 +1188,15 @@ MODELS
   gpt-image-2.5-sunburst   GPT Image 2.5 Sunburst.
   flux-3                  FLUX.3 image generation/editing; 10 references,
                            768sq/1k/1.5k/2k/4k. Separate from flux-2-pro.
+  flux-3.1                 Higher quality and lower cost than FLUX 3. OpenRouter
+                           only. Up to 10 references and one image per request.
+                           Low quality selects fast mode. High, xhigh and max
+                           select high quality. Auto uses the model default (high).
+  mai-image-2.7            Near GPT Image 2.6 Flare quality at much lower cost.
+  mai-image-2.7-flash      Fast, low-cost MAI tier. Both MAI models use OpenRouter,
+                           accept up to 5 references and produce one image. Use
+                           -aspect-ratio and -background. Quality must be auto.
+                           Explicit size, image resolution and seed are unsupported.
   tts-gemini-3.8           Gemini 3.8 Flash TTS via OpenRouter.
   tts-gemini-3.8-lite      faster Gemini 3.8 TTS via OpenRouter.
   tts-gemini-3.1           explicit legacy Gemini 3.1 via Replicate/OpenRouter.
@@ -1219,7 +1236,7 @@ FLAGS
     -timeout  DURATION          overall timeout (default 10m, 0 disables)
 
   Provider & auth
-    -provider {openai|replicate|xai|elevenlabs}
+    -provider {openai|openrouter|replicate|xai|elevenlabs}
                                       backend (default: auto-detect)
     -token    STRING                  API token (overrides config/.env/env)
     -model    KEY                     model key from config
@@ -1237,11 +1254,11 @@ FLAGS
     -quality            {low|medium|high|xhigh|max|auto}  default: auto
     -number-of-images   N                  1-10 (default: 1)
     -image-resolution   VALUE              flux-3: 768sq, 1k, 1.5k, 2k, 4k;
+                                           flux-3.1: 1k, 1.5k, 2k, 2.5k, 3.5k, 4k;
                                            flux-2-pro: 0.5mp, 1mp, 2mp, 4mp,
                                            match_input_image (default: 1mp);
                                            nano-banana-2/2.1: 1k, 2k, 4k
-                                           (default: 1k). Ignored by other
-                                           models.
+                                           (default: 1k). MAI rejects this flag.
     -output-format      {webp|png|jpeg|mp4|mp3|wav}
                                            default: webp, mp4 for video,
                                            mp3 for audio (wav when -output
@@ -1249,8 +1266,8 @@ FLAGS
                                            needs an audio model.
     -output-compression 0-100              openai webp/jpeg (default: 90)
     -background         {auto|opaque|transparent} default: auto
-                                           transparent requires GPT Image 2.5 or 2.6
-                                           and PNG/WebP output.
+                                           transparent requires PNG/WebP output and
+                                           GPT Image 2.5/2.6 or MAI-Image-2.7/Flash.
     -moderation         {auto|low}         default: auto
 
   Reference images / edits
@@ -1649,6 +1666,11 @@ ASPECT RATIOS
   FLUX.2 [pro] accepts:                 match_input_image, 1:1, 16:9,
                                        3:2, 2:3, 4:5, 5:4, 9:16, 3:4, 4:3
                                        (or -size WxH, 256-2048 per edge)
+  FLUX 3 and 3.1 accept:                auto, 21:9, 2:1, 16:9, 3:2, 7:5,
+                                       4:3, 5:4, 1:1, 4:5, 3:4, 5:7, 2:3,
+                                       9:16, 1:2, 9:21
+  MAI-Image-2.7 and Flash accept:       auto, 1:1, 4:3, 3:4, 16:9, 9:16,
+                                       3:2, 2:3
   Nano Banana 2 accepts:                match_input_image, 1:1, 1:4, 1:8,
                                        2:3, 3:2, 3:4, 4:1, 4:3, 4:5, 5:4,
                                        8:1, 9:16, 16:9, 21:9

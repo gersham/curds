@@ -46,9 +46,11 @@ func (p *OpenRouterProvider) Generate(ctx context.Context, req *Request) (*Resul
 	}
 }
 
-// validateOpenRouter reuses the model's native validation, then checks the
-// narrower OpenRouter contract. It never drops an unsupported control.
-func (r *Request) validateOpenRouter() error {
+// Models shared with another provider reuse that provider's validation.
+func (r *Request) validateOpenRouterModel() error {
+	if isOpenRouterOnlyImage(r.Model) {
+		return r.validateOpenRouterOnlyImage()
+	}
 	c := *r
 	c.Model = canonicalModel(r.Model)
 	c.Provider = ProviderReplicate
@@ -64,7 +66,11 @@ func (r *Request) validateOpenRouter() error {
 	case IsTTSElevenLabsModel(c.Model):
 		c.Provider, c.Model = ProviderElevenLabs, "eleven_v3"
 	}
-	if err := c.Validate(); err != nil {
+	return c.Validate()
+}
+
+func (r *Request) validateOpenRouter() error {
+	if err := r.validateOpenRouterModel(); err != nil {
 		return err
 	}
 	if r.Mask != "" {
@@ -202,8 +208,26 @@ func openRouterReferences(paths []string, kind string) ([]map[string]any, error)
 }
 
 func (p *OpenRouterProvider) images(ctx context.Context, req *Request, model string) (*Result, error) {
-	body := map[string]any{"model": model, "prompt": req.Prompt, "n": req.NumImages, "output_format": req.OutputFormat}
+	body := map[string]any{"model": model, "prompt": req.Prompt, "n": req.NumImages}
 	switch {
+	case model == Flux31ImageModel:
+		body["aspect_ratio"] = req.AspectRatio
+		body["resolution"] = flux31Resolution(req.ImageResolution)
+		quality, err := flux31Quality(req.Quality)
+		if err != nil {
+			return nil, err
+		}
+		if quality != "" {
+			body["quality"] = quality
+		}
+		if req.OutputFormat == "png" || req.OutputFormat == "jpeg" {
+			body["output_format"] = req.OutputFormat
+		}
+	case isMAIImageModel(model):
+		body["aspect_ratio"] = req.AspectRatio
+		if req.Background == "opaque" || req.Background == "transparent" {
+			body["background"] = req.Background
+		}
 	case IsFlux3ImageModel(req.Model):
 		body["aspect_ratio"] = req.AspectRatio
 		tier := Flux3Resolution(req.ImageResolution)
@@ -212,11 +236,13 @@ func (p *OpenRouterProvider) images(ctx context.Context, req *Request, model str
 		}
 		body["resolution"] = strings.ToUpper(tier)
 	case IsNanoBananaImageModel(req.Model):
+		body["output_format"] = req.OutputFormat
 		body["aspect_ratio"] = req.AspectRatio
 		if r := NanoBananaImageResolution(req.ImageResolution); r != "" {
 			body["resolution"] = r
 		}
 	case IsFluxImageModel(req.Model):
+		body["output_format"] = req.OutputFormat
 		if req.Size != "" {
 			body["size"] = req.Size
 		} else {
@@ -226,6 +252,7 @@ func (p *OpenRouterProvider) images(ctx context.Context, req *Request, model str
 			body["seed"] = req.Seed
 		}
 	default:
+		body["output_format"] = req.OutputFormat
 		body["size"] = ResolveSize(req)
 		body["quality"] = req.Quality
 		body["background"] = req.Background

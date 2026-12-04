@@ -134,6 +134,17 @@ openrouter_name = "google/gemini-nano-banana-2.1"
 replicate_name = "black-forest-labs/flux-3-image"
 openrouter_name = "black-forest-labs/flux-3-image"
 
+# FLUX 3.1 improves on FLUX 3 at lower cost. OpenRouter only.
+[models."flux-3.1"]
+openrouter_name = "black-forest-labs/flux-3-1-image"
+
+# MAI approaches GPT Image 2.6 Flare quality at much lower cost.
+# Flash is the fast, low-cost tier. Both require OpenRouter.
+[models."mai-image-2.7"]
+openrouter_name = "microsoft/mai-image-2.7"
+[models."mai-image-2.7-flash"]
+openrouter_name = "microsoft/mai-image-2.7-flash"
+
 # MiniMax H3 via Replicate (-model minimax-h3). Multimodal: text-to-video,
 # first/last-frame image-to-video, and reference images/videos/audio.
 # 4-15s at 768P or 2K.
@@ -283,6 +294,9 @@ replicate_name = "topazlabs/image-upscale"
 var builtinModels = map[string]ModelConfig{
 	"nano-banana-2.1":        {ReplicateName: "google/nano-banana-2.1", OpenRouterName: "google/gemini-nano-banana-2.1"},
 	"flux-3":                 {ReplicateName: "black-forest-labs/flux-3-image", OpenRouterName: "black-forest-labs/flux-3-image"},
+	"flux-3.1":               {OpenRouterName: "black-forest-labs/flux-3-1-image"},
+	"mai-image-2.7":          {OpenRouterName: "microsoft/mai-image-2.7"},
+	"mai-image-2.7-flash":    {OpenRouterName: "microsoft/mai-image-2.7-flash"},
 	"tts-gemini-3.8":         {OpenRouterName: "google/gemini-3.8-flash-tts"},
 	"tts-gemini-3.8-lite":    {OpenRouterName: "google/gemini-3.8-flash-lite-tts"},
 	"tts-gemini-3.1":         {ReplicateName: "google/gemini-3.1-flash-tts", OpenRouterName: "google/gemini-3.1-flash-tts-preview"},

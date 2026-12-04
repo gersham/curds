@@ -1,6 +1,6 @@
 # Curds CLI — full parameter reference
 
-This reference covers curds `0.20261204.1`. For other versions, check the
+This reference covers curds `0.20261204.2`. For other versions, check the
 installed `curds --help` output.
 
 Release tags use `v0.YYYYMMDD.N` (UTC date, then same-day revision starting
@@ -23,7 +23,7 @@ OpenAI supports custom `-size WxH`. Replicate GPT Image 2.5 and 2.6 accept
 the same fixed set of sizes. Sizes are rounded to the GPT Image pixel grid.
 Replicate's `openai/gpt-image-2` wrapper only accepts `1:1`, `3:2`, and `2:3`.
 
-GPT Image 2.5 and 2.6 support `-background transparent` with PNG/WebP. For
+GPT Image 2.5/2.6 and MAI-Image-2.7/Flash support `-background transparent` with PNG/WebP. For
 removing an existing background use
 `-model remove-bg` for transparent PNG cutouts from an existing image.
 
@@ -109,6 +109,24 @@ stays pinned to 2. `-model gpt-image-2.6` selects Flare for fast iteration
 work. `gpt-image-latest` always selects the newest Flare, and `sunburst` the
 newest Sunburst. Both have the same image options as 2.5 on each provider. Use
 `gpt-image-2.5`, `gpt-image-2.5-sunburst`, or `gpt-image-2` for earlier versions.
+
+`flux-3.1` improves quality and reduces cost over FLUX 3. It requires OpenRouter
+and generates one image. Use `-image-resolution 1k|1.5k|2k|2.5k|3.5k|4k`
+(default 1k). Low quality selects fast mode. High, xhigh and max select high
+quality. Auto lets the model default to high. Medium fails locally. Use PNG or
+JPEG to request a format. With WebP, the returned media type sets the extension.
+OpenRouter accepts up to ten references, each at least 256 px on both edges and
+at most 16,777,216 pixels.
+
+`mai-image-2.7` approaches GPT Image 2.6 Flare quality at much lower cost.
+`mai-image-2.7-flash` is the fast, low-cost tier. Both require OpenRouter and
+generate one image with up to five references. `-background` accepts opaque,
+transparent, or auto (omitted). MAI chooses the output format. Non-auto quality,
+explicit size, image resolution, and seed fail locally.
+
+MAI accepts aspect ratios `auto`, `1:1`, `4:3`, `3:4`, `16:9`, `9:16`, `3:2`,
+and `2:3`. FLUX 3 and 3.1 also accept `21:9`, `9:21`, `2:1`, `1:2`, `7:5`,
+`5:7`, `5:4`, and `4:5`.
 
 FLUX.2 and Nano Banana 2 take references via `-input-image`, produce one
 image per request, ignore `-quality`/`-background`/`-moderation`, and reject
@@ -409,6 +427,8 @@ prefer specific keys. Use `-provider openrouter` to force this route.
 | `gpt-image-2.5`, `gpt-image-2.5-sunburst` | OpenAI, Replicate, OpenRouter | `openai/gpt-image-2.5-flare`, `openai/gpt-image-2.5-sunburst` |
 | `gpt-image-2` | OpenAI, Replicate, OpenRouter | `openai/gpt-image-2` |
 | `flux-2-pro`, `nano-banana-2` | Replicate, OpenRouter | `black-forest-labs/flux.2-pro`, `google/gemini-3.1-flash-image` |
+| `flux-3.1` | OpenRouter | `black-forest-labs/flux-3-1-image` |
+| `mai-image-2.7`, `mai-image-2.7-flash` | OpenRouter | `microsoft/mai-image-2.7`, `microsoft/mai-image-2.7-flash` |
 | `seedance-2.5`, `seedance-2` | Replicate, OpenRouter | `bytedance/seedance-2.5`, `bytedance/seedance-2.0` |
 | `kling-v3`, `minimax-h3` | Replicate, OpenRouter | `kwaivgi/kling-v3.0-std`, `minimax/hailuo-3` |
 | `grok-imagine-video` | xAI, OpenRouter | `x-ai/grok-imagine-video` |
@@ -422,7 +442,7 @@ prefer specific keys. Use `-provider openrouter` to force this route.
 
 OpenRouter limits: no `-mask`, `-user`, or non-default `-moderation`.
 FLUX.2 supports PNG/JPEG, and `-size` instead of `-image-resolution`.
-FLUX.3 uses its own resolution tiers and supports PNG/JPEG/WebP.
+FLUX 3 uses its own resolution tiers. OpenRouter chooses its output format.
 Kling defaults to Standard 720p; its explicit Pro slug is also available at
 720p. MiniMax H3 uses 2K and 5-15s. Video/audio references and combining frame
 images with image references require Replicate. MiniMax speech emotion/pitch
@@ -443,7 +463,7 @@ WAV output uses ffmpeg, or keeps an `.mp3` extension if ffmpeg is absent.
   OpenRouter `google/gemini-nano-banana-2.1`; 14 `-input-image` references,
   1k/2k/4k, PNG/JPEG. `nano-banana-2` stays pinned to 2.
 - `flux-3`: `black-forest-labs/flux-3-image` on both providers; 10 references,
-  `-image-resolution 768sq|1k|1.5k|2k|4k`, PNG/JPEG/WebP. No `-size`, mask,
+  `-image-resolution 768sq|1k|1.5k|2k|4k`, PNG/JPEG/WebP on Replicate. No `-size`, mask,
   or seed. `flux-2-pro` retains its megapixel/pixel contract.
 - `tts-gemini-3.8` and `tts-gemini-3.8-lite`: OpenRouter only, with standard
   `-instructions`, enum voice, and conservative 4000-byte text/style caps.

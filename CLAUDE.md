@@ -313,7 +313,7 @@ existed still resolve the key instead of passing it through raw.
 - `~/Desktop/curds/<ms>.<format>` — default output dir, auto-created
 - `.env` in cwd — read-only, optional
 
-## Image defaults (v0.20261204.1)
+## Image defaults (v0.20261204.2)
 
 A new config, and an empty `default_model`, uses `nano-banana-2.1`.
 Replicate's table default is `google/nano-banana-2.1`. OpenRouter's is
@@ -325,6 +325,14 @@ Image mapping (OpenAI-only or all three providers); custom bindings stay.
 When a new GPT Image version ships, repoint both aliases and add the new
 versioned keys to `isShippedGPTImageBinding`. Replicate 2.6 reuses the 2.5 size
 validation and input mapping.
+
+`flux-3.1`, `mai-image-2.7`, and `mai-image-2.7-flash` are OpenRouter-only.
+FLUX 3.1 improves quality and reduces cost over FLUX 3. It accepts ten
+references, six resolution tiers from 1K to 4K, and low or high quality.
+FLUX 3 keeps its own ID and 768 tier. MAI approaches GPT Image 2.6 Flare
+quality at much lower cost. Flash is the fast, low-cost tier. Both accept
+five references, aspect ratio, and opaque or transparent backgrounds. Send
+only supported fields in the OpenRouter image adapter. Each model returns one image.
 
 ## Model refresh (v0.8.0)
 

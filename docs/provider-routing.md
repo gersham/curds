@@ -24,7 +24,8 @@ OpenRouter does not outrank a native key from the environment.
 ## Coverage and model mapping
 
 The OpenRouter column was checked against its public image, video, and speech
-catalogs on 2026-10-08. GPT Image 2.6 mappings were verified on 2026-12-04.
+catalogs on 2026-10-08. GPT Image 2.6, FLUX 3.1, and MAI-Image-2.7/Flash
+mappings were verified on 2026-12-04.
 A dash means curds does not route that model through
 OpenRouter. New catalog models are not automatically substituted for existing
 models.
@@ -40,6 +41,9 @@ models.
 | Image generation / reference edits | `nano-banana-2` | Replicate → OpenRouter | `google/gemini-3.1-flash-image` |
 | Image generation / reference edits | `nano-banana-2.1` (default image) | Replicate → OpenRouter | `google/gemini-nano-banana-2.1` |
 | Image generation / reference edits | `flux-3` | Replicate → OpenRouter | `black-forest-labs/flux-3-image` |
+| Image generation / reference edits | `flux-3.1` | OpenRouter | `black-forest-labs/flux-3-1-image` |
+| Image generation / reference edits | `mai-image-2.7` | OpenRouter | `microsoft/mai-image-2.7` |
+| Image generation / reference edits | `mai-image-2.7-flash` | OpenRouter | `microsoft/mai-image-2.7-flash` |
 | Video | `seedance-2.5` | Replicate → OpenRouter | `bytedance/seedance-2.5` |
 | Video | `seedance-2` | Replicate → OpenRouter | `bytedance/seedance-2.0` |
 | Video | `kling-v3` | Replicate → OpenRouter | `kwaivgi/kling-v3.0-std` (720p); explicit `kwaivgi/kling-v3.0-pro` also supported |
@@ -116,7 +120,7 @@ curds -no-tui -provider openrouter -model elevenlabs/eleven-v4 -voice george -pr
 - Images use `/api/v1/images`, including reference edits through
   `input_references`. Masked edits, the OpenAI `user` field, and a non-default
   moderation setting are unavailable on this route. Use direct OpenAI for them.
-- FLUX outputs PNG or JPEG through OpenRouter; use `-size` instead of its
+- FLUX.2 Pro outputs PNG or JPEG through OpenRouter; use `-size` instead of its
   Replicate-only `-image-resolution` option. Curds defaults this route to PNG.
 - Video uses `/api/v1/videos`, polls the job, and downloads authenticated
   content. Curds currently maps first/last frames and image references. Video
@@ -130,6 +134,13 @@ curds -no-tui -provider openrouter -model elevenlabs/eleven-v4 -voice george -pr
   retains the conservative 4000-byte text/instructions limits.
 - FLUX.3 uses tiered resolution (`768sq`, `1k`, `1.5k`, `2k`, `4k`) and ten
   references. Nano Banana 2.1 supports fourteen references and `1k/2k/4k`.
+- FLUX 3.1 accepts `1k/1.5k/2k/2.5k/3.5k/4k` and up to ten references.
+  Low quality enables fast mode. High, xhigh and max select high quality.
+  Auto leaves the model at its default high quality. Only PNG and JPEG
+  set the output format. Curds uses the returned media type for the saved file.
+- MAI-Image-2.7 and Flash accept five references and one output. Both support
+  aspect ratio and opaque or transparent backgrounds. Auto omits the background.
+  Explicit size, image resolution, seed, and non-auto quality fail locally.
 - Speech uses `/api/v1/audio/speech`. Curds requests MP3; WAV output is
   transcoded by the existing ffmpeg path. Without ffmpeg, it retains an `.mp3`
   extension. MiniMax emotion/pitch controls require Replicate.

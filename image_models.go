@@ -14,6 +14,9 @@ const (
 	ReplicateGPTImage26SunburstModel = "openai/gpt-image-2.6-sunburst"
 	NanoBanana21ImageModel           = "google/nano-banana-2.1"
 	Flux3ImageModel                  = "black-forest-labs/flux-3-image"
+	Flux31ImageModel                 = "black-forest-labs/flux-3-1-image"
+	MAIImage27Model                  = "microsoft/mai-image-2.7"
+	MAIImage27FlashModel             = "microsoft/mai-image-2.7-flash"
 	TTSGemini38Model                 = "google/gemini-3.8-flash-tts"
 	TTSGemini38LiteModel             = "google/gemini-3.8-flash-lite-tts"
 )
@@ -37,6 +40,16 @@ func isGPTImageFlareOrSunburst(model string) bool {
 }
 
 func IsFlux3ImageModel(model string) bool { return matchesReplicateModel(model, Flux3ImageModel) }
+
+func isMAIImageModel(model string) bool {
+	m := canonicalModel(model)
+	return m == MAIImage27Model || m == MAIImage27FlashModel
+}
+
+func isOpenRouterOnlyImage(model string) bool {
+	return canonicalModel(model) == Flux31ImageModel || isMAIImageModel(model)
+}
+
 func IsGemini38TTSModel(model string) bool {
 	return matchesReplicateModel(model, TTSGemini38Model) || matchesReplicateModel(model, TTSGemini38LiteModel)
 }
@@ -72,12 +85,6 @@ func (r *Request) validateFlux3Image() error {
 	if r.Provider != ProviderReplicate && r.Provider != ProviderOpenRouter {
 		return errors.New("FLUX.3 requires replicate or openrouter")
 	}
-	if r.NumImages != 1 {
-		return errors.New("FLUX.3 produces one image per request")
-	}
-	if r.OutputFormat != "png" && r.OutputFormat != "jpeg" && r.OutputFormat != "webp" {
-		return errors.New("FLUX.3 output_format must be png, jpeg, or webp")
-	}
 	if r.Size != "" {
 		return errors.New("FLUX.3 uses -image-resolution 768sq|1k|1.5k|2k|4k, not -size")
 	}
@@ -87,13 +94,85 @@ func (r *Request) validateFlux3Image() error {
 	if !Flux3AspectRatios[r.AspectRatio] {
 		return fmt.Errorf("unsupported FLUX.3 aspect ratio %q", r.AspectRatio)
 	}
+	return r.validateSingleImageRequest("FLUX.3")
+}
+
+// These models generate one image and take all edit references via InputImages.
+func (r *Request) validateSingleImageRequest(model string) error {
+	if r.NumImages != 1 {
+		return fmt.Errorf("%s produces one image per request (-number-of-images 1)", model)
+	}
+	if r.OutputFormat != "png" && r.OutputFormat != "jpeg" && r.OutputFormat != "webp" {
+		return fmt.Errorf("%s output_format must be png, jpeg, or webp", model)
+	}
 	if r.Mask != "" || r.Seed != 0 {
-		return errors.New("FLUX.3 does not accept -mask or -seed")
+		return fmt.Errorf("%s does not accept -mask or -seed", model)
 	}
 	if len(r.ReferenceImages)+len(r.ReferenceVideos)+len(r.ReferenceAudios) > 0 {
-		return errors.New("FLUX.3 takes references through -input-image")
+		return fmt.Errorf("%s takes references through -input-image", model)
 	}
 	return nil
+}
+
+func flux31Resolution(value string) string {
+	tier := strings.ToUpper(strings.TrimSpace(value))
+	switch tier {
+	case "":
+		return "1K"
+	case "1K", "1.5K", "2K", "2.5K", "3.5K", "4K":
+		return tier
+	}
+	return ""
+}
+
+func flux31Quality(value string) (string, error) {
+	switch value {
+	case "", "auto":
+		return "", nil
+	case "low":
+		return "low", nil
+	case "high", "xhigh", "max":
+		return "high", nil
+	}
+	return "", fmt.Errorf("FLUX 3.1 -quality must be auto, low, high, xhigh, or max, got %q", value)
+}
+
+var maiImageAspectRatios = map[string]bool{
+	"1:1": true, "4:3": true, "3:4": true, "16:9": true, "9:16": true,
+	"3:2": true, "2:3": true, "auto": true,
+}
+
+func (r *Request) validateOpenRouterOnlyImage() error {
+	if err := r.validateSingleImageRequest(r.Model); err != nil {
+		return err
+	}
+	if r.Size != "" {
+		return fmt.Errorf("%s does not support -size", r.Model)
+	}
+	if isMAIImageModel(r.Model) {
+		if !maiImageAspectRatios[r.AspectRatio] {
+			return fmt.Errorf("unsupported MAI-Image-2.7 aspect ratio %q", r.AspectRatio)
+		}
+		if r.ImageResolution != "" {
+			return errors.New("MAI-Image-2.7 does not support -image-resolution")
+		}
+		if r.Quality != "" && r.Quality != "auto" {
+			return errors.New("MAI-Image-2.7 does not support -quality settings other than auto")
+		}
+		switch r.Background {
+		case "", "auto", "opaque", "transparent":
+			return nil
+		}
+		return fmt.Errorf("MAI-Image-2.7 -background must be auto, opaque, or transparent, got %q", r.Background)
+	}
+	if !Flux3AspectRatios[r.AspectRatio] {
+		return fmt.Errorf("unsupported FLUX 3.1 aspect ratio %q", r.AspectRatio)
+	}
+	if flux31Resolution(r.ImageResolution) == "" {
+		return errors.New("FLUX 3.1 -image-resolution must be 1k, 1.5k, 2k, 2.5k, 3.5k, or 4k")
+	}
+	_, err := flux31Quality(r.Quality)
+	return err
 }
 
 // ReplicateGPT25Sizes lists the named ratios and pixel sizes accepted by
@@ -136,8 +215,8 @@ func CheckImageBackground(model, background, format string) error {
 	if background != "transparent" {
 		return nil
 	}
-	if !isGPTImageFlareOrSunburst(model) {
-		return errors.New("-background transparent requires GPT Image 2.5 or 2.6 Flare or Sunburst")
+	if !isGPTImageFlareOrSunburst(model) && !isMAIImageModel(model) {
+		return errors.New("-background transparent requires GPT Image 2.5/2.6 (Flare or Sunburst) or MAI-Image-2.7 (standard or Flash)")
 	}
 	if format != "png" && format != "webp" {
 		return errors.New("transparent backgrounds require png or webp output")

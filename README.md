@@ -76,7 +76,7 @@ day would be `v0.20261008.1`. The `v0` prefix keeps the current Go module path
 compatible with Go's version rules.
 
 ```bash
-go install github.com/gersham/curds/cmd/curds@v0.20261204.1
+go install github.com/gersham/curds/cmd/curds@v0.20261204.2
 curds -version
 ```
 
@@ -158,7 +158,7 @@ Curds selects the provider **per model**: a native OpenAI, ElevenLabs, or xAI
 key first, then Replicate, then OpenRouter for a mapped model.
 **ElevenLabs speech prefers v4:** direct ElevenLabs → OpenRouter → Replicate
 v3, so a configured Replicate key never displaces available v4. For example,
-with OpenRouter + Replicate + ElevenLabs keys, GPT Image 2.6 and FLUX/video
+with OpenRouter + Replicate + ElevenLabs keys, GPT Image 2.6 and FLUX 3
 use Replicate, Gemini 3.8 speech uses OpenRouter, and ElevenLabs speech/music
 use ElevenLabs directly. Gemini speech also prefers 3.8 on OpenRouter over
 the older 3.1 Replicate fallback. Leave `provider = ""` to enable this selection.
@@ -192,6 +192,7 @@ configured and no provider pin. **OR** = OpenRouter, **Rep** = Replicate,
 | --- | --- | --- | --- | --- |
 | GPT Image 2.6 and 2.5 Flare / Sunburst | OR | Rep | Rep | Rep |
 | GPT Image 2, FLUX.2/3, Nano Banana 2/2.1; reference edits | OR | Rep | Rep | Rep |
+| FLUX 3.1, MAI-Image-2.7 and Flash | OR | — | OR | OR |
 | Seedance, Kling, MiniMax H3, Grok 1.5 video | OR | Rep | Rep | Rep |
 | Native Grok video model | OR | — | OR | OR |
 | Gemini speech (`tts`) | OR 3.8 | Rep 3.1 | OR 3.8 | OR 3.8 |
@@ -223,7 +224,7 @@ the key is set.
 
 ## Editing / composing with reference images
 
-Pass `-input-image` (repeatable or comma-separated, up to 16). curds
+Pass `-input-image` (repeatable or comma-separated, up to the model's limit). curds
 switches to OpenAI's `/v1/images/edits` endpoint, OpenRouter's
 `input_references`, or the model's Replicate reference field automatically. JPEG inputs are transparently
 re-encoded as PNG for the OpenAI edits endpoint — some camera JPEGs
@@ -255,10 +256,21 @@ An existing config file keeps its `default_model`.
 | Model | Resolution flag | Reference images | Notes |
 | --- | --- | ---: | --- |
 | `nano-banana-2.1` | `-image-resolution 1k/2k/4k` | 14 | Current Google image/editing model; PNG/JPEG. |
-| `flux-3` | `-image-resolution 768sq/1k/1.5k/2k/4k` | 10 | Separate FLUX.3 contract; PNG/JPEG/WebP. |
+| `flux-3` | `-image-resolution 768sq/1k/1.5k/2k/4k` | 10 | FLUX 3 on Replicate or OpenRouter. |
+| `flux-3.1` | `-image-resolution 1k/1.5k/2k/2.5k/3.5k/4k` | 10 | Higher quality and lower cost than FLUX 3. OpenRouter only. |
+| `mai-image-2.7` | Model chooses | 5 | Near GPT Image 2.6 Flare quality at much lower cost. OpenRouter only. |
+| `mai-image-2.7-flash` | Model chooses | 5 | Fast, low-cost MAI tier. OpenRouter only. |
 | GPT Image 2.6 or 2.5 (Flare and Sunburst) | `-size WxH` | 16 | OpenAI supports custom sizes. Replicate accepts a fixed set of sizes. |
 
-For a generated transparent asset, use GPT Image 2.6 or 2.5 with
+FLUX 3.1 uses `-quality low` for fast mode. High, xhigh and max select high
+quality. Auto uses the model default (high). PNG and JPEG request that format.
+For WebP, curds saves the format OpenRouter returns.
+
+Both MAI models accept `-aspect-ratio` and `-background` and let OpenRouter
+choose the output format. Curds rejects non-auto quality, explicit size,
+image resolution, and seed locally. MAI and FLUX 3.1 generate one image per request.
+
+For a generated transparent asset, use either MAI model or GPT Image 2.6 or 2.5 with
 `-background transparent -output-format png` (WebP also supports alpha).
 JPEG is rejected for transparent output. Masked edits require direct OpenAI.
 
@@ -863,6 +875,9 @@ Seedance 2.5 accepts `16:9`, `4:3`, `1:1`, `3:4`, `9:16`, `21:9`, and
 Kling 3.0 accepts `16:9`, `9:16`, and `1:1`.
 FLUX.2 [pro] accepts `match_input_image`, `1:1`, `16:9`, `3:2`, `2:3`,
 `4:5`, `5:4`, `9:16`, `3:4`, `4:3` — or `-size WxH` with edges 256–2048.
+MAI-Image-2.7 and Flash accept `auto`, `1:1`, `4:3`, `3:4`, `16:9`, `9:16`,
+`3:2`, and `2:3`. FLUX 3 and 3.1 also accept `21:9`, `9:21`, `2:1`, `1:2`,
+`7:5`, `5:7`, `5:4`, and `4:5`.
 Nano Banana 2 accepts `match_input_image`, `1:1`, `1:4`, `1:8`, `2:3`,
 `3:2`, `3:4`, `4:1`, `4:3`, `4:5`, `5:4`, `8:1`, `9:16`, `16:9`, `21:9`.
 MiniMax H3 accepts `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16`, and

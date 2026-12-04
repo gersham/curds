@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -54,6 +55,108 @@ func TestOpenRouterImages(t *testing.T) {
 			}
 			if _, ok := body["moderation"]; ok {
 				t.Fatal("unsupported moderation field")
+			}
+		})
+	}
+}
+
+func TestOpenRouterFluxAndMAIImageBodies(t *testing.T) {
+	const ref = "https://example.com/ref.png"
+	for _, tc := range []struct {
+		name, model string
+		request     Request
+		fields      map[string]any
+	}{
+		{"flux3 768", Flux3ImageModel, Request{ImageResolution: "768", Quality: "max", OutputFormat: "png"}, map[string]any{"resolution": "768"}},
+		{"flux31 default", Flux31ImageModel, Request{}, map[string]any{"resolution": "1K"}},
+		{"flux31 auto", Flux31ImageModel, Request{Quality: "auto", OutputFormat: "png"}, map[string]any{"resolution": "1K", "output_format": "png"}},
+		{"flux31 low", Flux31ImageModel, Request{Quality: "low", ImageResolution: "2.5k", OutputFormat: "jpeg", InputImages: []string{ref}}, map[string]any{"quality": "low", "resolution": "2.5K", "output_format": "jpeg"}},
+		{"flux31 high", Flux31ImageModel, Request{Quality: "high", ImageResolution: "3.5K", OutputFormat: "png"}, map[string]any{"quality": "high", "resolution": "3.5K", "output_format": "png"}},
+		{"flux31 xhigh", Flux31ImageModel, Request{Quality: "xhigh", OutputFormat: "webp"}, map[string]any{"quality": "high", "resolution": "1K"}},
+		{"flux31 max", Flux31ImageModel, Request{Quality: "max", ImageResolution: "4K"}, map[string]any{"quality": "high", "resolution": "4K"}},
+		{"mai auto", MAIImage27Model, Request{}, nil},
+		{"mai transparent", MAIImage27Model, Request{Background: "transparent", OutputFormat: "png", InputImages: []string{ref}}, map[string]any{"background": "transparent"}},
+		{"mai flash opaque", MAIImage27FlashModel, Request{Background: "opaque", OutputFormat: "jpeg", InputImages: []string{ref}}, map[string]any{"background": "opaque"}},
+		{"mai flash transparent", MAIImage27FlashModel, Request{Background: "transparent", OutputFormat: "webp"}, map[string]any{"background": "transparent"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			want := map[string]any{"model": tc.model, "prompt": "test", "aspect_ratio": "3:2", "n": float64(1)}
+			for k, v := range tc.fields {
+				want[k] = v
+			}
+			if len(tc.request.InputImages) > 0 {
+				want["input_references"] = []any{map[string]any{"type": "image_url", "image_url": map[string]any{"url": ref}}}
+			}
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != http.MethodPost || r.URL.Path != "/images" {
+					t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
+				}
+				var body map[string]any
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					t.Error(err)
+				}
+				if !reflect.DeepEqual(body, want) {
+					t.Errorf("body = %v, want %v", body, want)
+				}
+				w.Write([]byte(`{"data":[{"b64_json":"cG5n","media_type":"image/png"}]}`))
+			}))
+			defer srv.Close()
+			c := &Client{OpenRouter: &OpenRouterProvider{HTTPClient: srv.Client(), APIBase: srv.URL}}
+			r := tc.request
+			r.Provider, r.Token, r.Model, r.Prompt = ProviderOpenRouter, "key", tc.model, "test"
+			r.AspectRatio, r.OutputCompression = "3:2", 90
+			res, err := c.Generate(context.Background(), &r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(res.Images) != 1 || res.Images[0].Format != "png" {
+				t.Fatalf("returned image format: %+v", res.Images)
+			}
+		})
+	}
+}
+
+func TestOpenRouterImageLimits(t *testing.T) {
+	for _, tc := range []struct {
+		name, model string
+		request     Request
+		wantErr     string
+	}{
+		{"flux31 ten refs", Flux31ImageModel, Request{InputImages: make([]string, 10), AspectRatio: "7:5"}, ""},
+		{"flux31 eleven refs", Flux31ImageModel, Request{InputImages: make([]string, 11)}, "at most 10"},
+		{"flux31 ratio", Flux31ImageModel, Request{AspectRatio: "4:1"}, "aspect ratio"},
+		{"flux31 old tier", Flux31ImageModel, Request{ImageResolution: "768"}, "-image-resolution"},
+		{"flux31 old tier alias", Flux31ImageModel, Request{ImageResolution: "768sq"}, "-image-resolution"},
+		{"flux3 new tier", Flux3ImageModel, Request{ImageResolution: "2.5k"}, "-image-resolution"},
+		{"flux31 medium", Flux31ImageModel, Request{Quality: "medium"}, "auto, low, high, xhigh, or max"},
+		{"flux31 multiple", Flux31ImageModel, Request{NumImages: 2}, "one image"},
+		{"flux31 seed", Flux31ImageModel, Request{Seed: 1}, "-seed"},
+		{"flux31 size", Flux31ImageModel, Request{Size: "1024x1024"}, "-size"},
+		{"mai five refs", MAIImage27Model, Request{InputImages: make([]string, 5), AspectRatio: "auto"}, ""},
+		{"mai six refs", MAIImage27Model, Request{InputImages: make([]string, 6)}, "at most 5"},
+		{"mai flash six refs", MAIImage27FlashModel, Request{InputImages: make([]string, 6)}, "at most 5"},
+		{"mai ratio", MAIImage27Model, Request{AspectRatio: "7:5"}, "aspect ratio"},
+		{"mai flash ratio", MAIImage27FlashModel, Request{AspectRatio: "21:9"}, "aspect ratio"},
+		{"mai size", MAIImage27Model, Request{Size: "1024x1024"}, "-size"},
+		{"mai resolution", MAIImage27Model, Request{ImageResolution: "2k"}, "-image-resolution"},
+		{"mai quality", MAIImage27Model, Request{Quality: "high"}, "-quality"},
+		{"mai multiple", MAIImage27FlashModel, Request{NumImages: 2}, "one image"},
+		{"mai seed", MAIImage27FlashModel, Request{Seed: 1}, "-seed"},
+		{"mai background", MAIImage27Model, Request{Background: "white"}, "-background"},
+		{"mai jpeg alpha", MAIImage27FlashModel, Request{Background: "transparent", OutputFormat: "jpeg"}, "png or webp"},
+		{"mai router moderation", MAIImage27Model, Request{Moderation: "low"}, "-moderation"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := tc.request
+			r.Provider, r.Token, r.Model, r.Prompt = ProviderOpenRouter, "key", tc.model, "test"
+			r.applyDefaults()
+			err := r.Validate()
+			if tc.wantErr == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("got %v, want %q", err, tc.wantErr)
 			}
 		})
 	}

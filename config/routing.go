@@ -73,6 +73,8 @@ func PreferredProvider(cfg *Config, key string, dotenv map[string]string, getenv
 		return "replicate"
 	}
 	if len(providers) > 0 {
+		// Keep the model's route even without credentials so the CLI names
+		// the missing key (e.g. OPENROUTER_API_KEY for FLUX 3.1 and MAI).
 		return providers[0]
 	}
 	return DetectProvider(cfg, dotenv, getenv)

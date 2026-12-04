@@ -167,9 +167,9 @@ func modelCompatible(provider, model string) bool {
 			return true
 		}
 	}
-	// Replicate accepts any owner/name identifier (documented passthrough
-	// for models curds does not wrap first-class).
-	if provider == ProviderReplicate && replicateOwnerName(m) {
+	// Allow owner/name passthrough for unwrapped models. Known OpenRouter-only
+	// image IDs use the same spelling but cannot run on Replicate.
+	if provider == ProviderReplicate && replicatePassthroughModel(m) {
 		return true
 	}
 	// ElevenLabs accepts any of its own TTS (eleven_*) or music (music_v*)
@@ -202,10 +202,10 @@ func modelMatches(name, model string) bool {
 	return false
 }
 
-func replicateOwnerName(model string) bool {
-	base := model
-	if i := strings.Index(model, ":"); i >= 0 {
-		base = model[:i]
+func replicatePassthroughModel(model string) bool {
+	base, _, _ := strings.Cut(model, ":")
+	if isOpenRouterOnlyImage(base) {
+		return false
 	}
 	owner, name, ok := strings.Cut(base, "/")
 	return ok && owner != "" && name != "" && !strings.Contains(name, "/")

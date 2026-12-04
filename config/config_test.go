@@ -276,6 +276,27 @@ func TestGPTImageModelMappings(t *testing.T) {
 	}
 }
 
+func TestOpenRouterImageModelMappings(t *testing.T) {
+	var shipped Config
+	if _, err := toml.Decode(DefaultTOML, &shipped); err != nil {
+		t.Fatal(err)
+	}
+	var backfilled Config
+	backfilled.applyZeroDefaults()
+	for key, want := range map[string]ModelConfig{
+		"flux-3":              {ReplicateName: "black-forest-labs/flux-3-image", OpenRouterName: "black-forest-labs/flux-3-image"},
+		"flux-3.1":            {OpenRouterName: "black-forest-labs/flux-3-1-image"},
+		"mai-image-2.7":       {OpenRouterName: "microsoft/mai-image-2.7"},
+		"mai-image-2.7-flash": {OpenRouterName: "microsoft/mai-image-2.7-flash"},
+	} {
+		for name, cfg := range map[string]*Config{"shipped": &shipped, "backfilled": &backfilled} {
+			if got := cfg.Models[key]; got != want {
+				t.Errorf("%s model %q = %+v, want %+v", name, key, got, want)
+			}
+		}
+	}
+}
+
 func TestSunburstConfigUpgrade(t *testing.T) {
 	old := builtinModels["gpt-image-2.5-sunburst"]
 	current := builtinModels["gpt-image-2.6-sunburst"]

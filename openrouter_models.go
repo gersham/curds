@@ -4,8 +4,8 @@ import "strings"
 
 // OpenRouter mappings are deliberately explicit: a similarly named model is
 // not necessarily the same model or generation contract. Verified against the
-// public image, video and speech catalogs on 2026-10-08, with GPT Image 2.6
-// added on 2026-12-04.
+// public image, video and speech catalogs on 2026-10-08, with GPT Image 2.6,
+// FLUX 3.1 and MAI-Image-2.7 added on 2026-12-04.
 var openRouterModels = []struct{ model, id string }{
 	{GPTImage26Model, "openai/gpt-image-2.6-flare"},
 	{GPTImage26SunburstModel, "openai/gpt-image-2.6-sunburst"},
@@ -16,6 +16,9 @@ var openRouterModels = []struct{ model, id string }{
 	{NanoBananaImageModel, "google/gemini-3.1-flash-image"},
 	{NanoBanana21ImageModel, "google/gemini-nano-banana-2.1"},
 	{Flux3ImageModel, Flux3ImageModel},
+	{Flux31ImageModel, Flux31ImageModel},
+	{MAIImage27Model, MAIImage27Model},
+	{MAIImage27FlashModel, MAIImage27FlashModel},
 	{TTSGemini38Model, TTSGemini38Model},
 	{TTSGemini38LiteModel, TTSGemini38LiteModel},
 	{Seedance25VideoModel, "bytedance/seedance-2.5"},

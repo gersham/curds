@@ -157,7 +157,7 @@ func RunTokenCapture(d Defaults) (*TokenCaptured, error) {
 				Description("Which provider should I use?").
 				Options(
 					huh.NewOption("OpenAI (direct)", "openai"),
-					huh.NewOption("OpenRouter", "openrouter"),
+					huh.NewOption("OpenRouter (includes FLUX 3.1 and MAI-Image-2.7/Flash)", "openrouter"),
 					huh.NewOption("Replicate", "replicate"),
 					huh.NewOption("xAI (Grok Imagine Video)", "xai"),
 				).
@@ -787,7 +787,7 @@ func buildSettingsForm(v *settingsFormValues) *huh.Form {
 				Options(
 					huh.NewOption("Auto-detect from tokens", ""),
 					huh.NewOption("OpenAI direct", "openai"),
-					huh.NewOption("OpenRouter", "openrouter"),
+					huh.NewOption("OpenRouter (includes FLUX 3.1 and MAI-Image-2.7/Flash)", "openrouter"),
 					huh.NewOption("Replicate", "replicate"),
 					huh.NewOption("xAI (Grok Imagine Video)", "xai"),
 				).
@@ -833,7 +833,7 @@ func buildSettingsForm(v *settingsFormValues) *huh.Form {
 				Options(
 					huh.NewOption("auto", "auto"),
 					huh.NewOption("opaque", "opaque"),
-					huh.NewOption("transparent (GPT Image 2.5 or 2.6)", "transparent"),
+					huh.NewOption("transparent (GPT Image 2.5/2.6 or MAI-Image-2.7/Flash)", "transparent"),
 				).
 				Value(&v.Background),
 			huh.NewSelect[string]().

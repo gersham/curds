@@ -78,6 +78,9 @@ the generation prompt — do not rewrite it, expand scope, or launch extra jobs.
 - OpenRouter: configure `OPENROUTER_API_KEY` or `[tokens] openrouter`.
   GPT Image 2.6/2.5/2, FLUX.2/3, Nano Banana 2/2.1, Seedance 2.5/2, Kling 3.0,
   MiniMax H3, Grok video, Gemini/MiniMax TTS, and ElevenLabs v4 are mapped.
+  Three image models require OpenRouter. `flux-3.1` improves on FLUX 3 at lower
+  cost. `mai-image-2.7` approaches GPT Image 2.6 Flare quality at much lower cost.
+  `mai-image-2.7-flash` is the fast, low-cost tier.
   OpenRouter alone does not cover music, sfx, avatars/lip-sync, background
   removal, or upscaling; those need Replicate (music also uses direct
   ElevenLabs). OpenRouter + Replicate covers every generation type; adding
@@ -102,6 +105,12 @@ curds -no-tui -input-image still.webp -prompt "$PROMPT" -aspect-ratio 16:9 -vide
 # FLUX.3 or Nano Banana 2.1; old version keys remain available
 curds -no-tui -model flux-3 -aspect-ratio 16:9 -image-resolution 2k -prompt "$PROMPT" -output "$OUT.png"
 curds -no-tui -model nano-banana-2.1 -image-resolution 4k -input-image a.png,b.png -prompt "$PROMPT" -output "$OUT.png"
+
+# FLUX 3.1 fast mode (up to 10 references)
+curds -no-tui -model flux-3.1 -quality low -image-resolution 2.5k -prompt "$PROMPT" -output "$OUT.jpg"
+
+# MAI with transparency (up to 5 references). Use mai-image-2.7-flash for the fast tier.
+curds -no-tui -model mai-image-2.7 -aspect-ratio 4:3 -background transparent -prompt "$PROMPT" -output "$OUT.png"
 
 # Music / sound effects (mp3 by default; .wav when -output ends .wav)
 curds -no-tui -model music -duration 45 -prompt "$PROMPT" -output "$OUT.mp3"

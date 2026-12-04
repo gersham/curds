@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.20261204.2
+
+- Add `flux-3.1` on OpenRouter with fast and high quality modes, six
+  resolution tiers from 1K to 4K, and up to ten reference images.
+- Add `mai-image-2.7` and `mai-image-2.7-flash` on OpenRouter with up to
+  five reference images and support for transparent backgrounds.
+- Omit the unsupported output format field for FLUX 3 on OpenRouter.
+
 ## 0.20261204.1
 
 - Add `gpt-image-latest`, which always selects the newest GPT Image Flare

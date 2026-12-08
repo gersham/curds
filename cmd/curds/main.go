@@ -40,7 +40,7 @@ var newClient = curds.New
 
 // version is Go-compatible CalVer: 0.YYYYMMDD.N (UTC release date and
 // zero-based same-day release number). Keep the v0 prefix for this module path.
-const version = "0.20261204.2"
+const version = "0.20261208.0"
 
 // imageList accepts both repeated flags and comma-separated values.
 type imageList []string
@@ -788,7 +788,7 @@ func parseFlags() (*cliOptions, error) {
 	flag.Var(&opts.referenceVideos, "reference-video", "Seedance reference video(s); repeat or comma-separate (2.5 up to 10, 2.0 up to 3)")
 	flag.Var(&opts.referenceAudios, "reference-audio", "Seedance reference audio(s); repeat or comma-separate (2.5 up to 10, 2.0 up to 3)")
 	flag.IntVar(&opts.videoDuration, "video-duration", 0, "Video duration in seconds: Grok/xai 1-15; Seedance 2.5 -1 or 4-30; Seedance 2.0 -1 or 4-15 (default: 5)")
-	flag.StringVar(&opts.imageResolution, "image-resolution", "", "Image resolution: flux-2-pro 0.5mp/1mp/2mp/4mp; flux-3 768sq/1k/1.5k/2k/4k; flux-3.1 1k/1.5k/2k/2.5k/3.5k/4k; nano-banana-2/2.1 1k/2k/4k")
+	flag.StringVar(&opts.imageResolution, "image-resolution", "", "Image resolution: flux-2-pro 0.5mp/1mp/2mp/4mp; flux-3 768sq/1k/1.5k/2k/4k; flux-3.1 1k/1.5k/2k/2.5k/3.5k/4k; nano-banana-2/2.1 1k/2k/4k; nano-banana-3 1k/2k/4k/8k")
 	flag.StringVar(&opts.videoResolution, "video-resolution", "", "Video resolution: Kling 720p/1080p/4k (default: 1080p); MiniMax H3 768p/2k (default: 768p); Grok/xai 480p/720p; Seedance 2.5 480p/720p, Seedance 2.0 also 1080p (default: 720p)")
 	flag.BoolVar(&opts.noAudio, "no-audio", false, "Disable Seedance synchronized audio generation")
 	flag.BoolVar(&opts.stripAudio, "strip-audio", true, "Strip the audio track from generated videos via ffmpeg if installed (default: true)")
@@ -1086,7 +1086,7 @@ PROVIDERS
             Default video model: bytedance/seedance-2.5
             Also available: -model gpt-image-2.6, sunburst, gpt-image-2.5,
                             gpt-image-2.5-sunburst, gpt-image-2, flux-2-pro, flux-3,
-                            nano-banana-2, nano-banana-2.1,
+                            nano-banana-2, nano-banana-2.1, nano-banana-3,
                             seedance-2 (1080p), kling-v3, kling-avatar,
                             minimax-h3, lipsync,
                             music, music-vocal (alias minimax-music), sfx,
@@ -1177,6 +1177,11 @@ MODELS
                            Replicate id google/nano-banana-2.1, OpenRouter id
                            google/gemini-nano-banana-2.1. nano-banana-2 stays
                            available explicitly.
+  nano-banana-3            Google Nano Banana 3: 14 references, 1k/2k/4k/8k,
+                           PNG or JPEG; -background transparent on Replicate.
+                           No 1:4, 1:8, 4:1 or 8:1. Replicate id
+                           google/nano-banana-3, OpenRouter id
+                           google/gemini-nano-banana-3.
   gpt-image-2.6            GPT Image 2.6 Flare (id gpt-image-2.6-flare).
                            Use for fast iteration. Default for -provider openai.
   gpt-image-2.6-sunburst   GPT Image 2.6 Sunburst for detailed visual work.
@@ -1257,7 +1262,8 @@ FLAGS
                                            flux-3.1: 1k, 1.5k, 2k, 2.5k, 3.5k, 4k;
                                            flux-2-pro: 0.5mp, 1mp, 2mp, 4mp,
                                            match_input_image (default: 1mp);
-                                           nano-banana-2/2.1: 1k, 2k, 4k
+                                           nano-banana-2/2.1: 1k, 2k, 4k;
+                                           nano-banana-3 adds 8k
                                            (default: 1k). MAI rejects this flag.
     -output-format      {webp|png|jpeg|mp4|mp3|wav}
                                            default: webp, mp4 for video,

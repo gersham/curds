@@ -40,6 +40,7 @@ models.
 | Image generation / reference edits | `flux-2-pro` | Replicate → OpenRouter | `black-forest-labs/flux.2-pro` |
 | Image generation / reference edits | `nano-banana-2` | Replicate → OpenRouter | `google/gemini-3.1-flash-image` |
 | Image generation / reference edits | `nano-banana-2.1` (default image) | Replicate → OpenRouter | `google/gemini-nano-banana-2.1` |
+| Image generation / reference edits | `nano-banana-3` | Replicate → OpenRouter | `google/gemini-nano-banana-3` |
 | Image generation / reference edits | `flux-3` | Replicate → OpenRouter | `black-forest-labs/flux-3-image` |
 | Image generation / reference edits | `flux-3.1` | OpenRouter | `black-forest-labs/flux-3-1-image` |
 | Image generation / reference edits | `mai-image-2.7` | OpenRouter | `microsoft/mai-image-2.7` |

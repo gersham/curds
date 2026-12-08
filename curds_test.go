@@ -1278,7 +1278,7 @@ func TestRequestValidateNanoBananaImage(t *testing.T) {
 		{"rejects webp", func(r *Request) { r.OutputFormat = "webp" }, "png or jpeg (no webp)"},
 		{"jpeg ok", func(r *Request) { r.OutputFormat = "jpeg" }, ""},
 		{"resolution 4k", func(r *Request) { r.ImageResolution = "4k" }, ""},
-		{"rejects 2mp resolution", func(r *Request) { r.ImageResolution = "2mp" }, "must be 1k, 2k, or 4k"},
+		{"rejects 2mp resolution", func(r *Request) { r.ImageResolution = "2mp" }, "must be 1k, 2k, 4k, or 8k"},
 		{"rejects size", func(r *Request) { r.Size = "1024x1024" }, "no pixel-size input"},
 		{"rejects seed", func(r *Request) { r.Seed = 1 }, "does not support -seed"},
 		{"rejects mask", func(r *Request) { r.Mask = "m.png" }, "does not accept -mask"},

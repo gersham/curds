@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.20261208.0
+
+- Add `nano-banana-3` (Google Nano Banana 3) on Replicate
+  (`google/nano-banana-3`) and OpenRouter (`google/gemini-nano-banana-3`):
+  14 references, 1K to 8K output, and `-background transparent` on
+  Replicate. `8k` is rejected on older Nano Banana versions, and Nano
+  Banana 3 rejects the 1:4, 1:8, 4:1 and 8:1 ratios it dropped. The
+  default image model stays `nano-banana-2.1`.
+
 ## 0.20261204.2
 
 - Add `flux-3.1` on OpenRouter with fast and high quality modes, six

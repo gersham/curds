@@ -13,6 +13,7 @@ const (
 	ReplicateGPTImage26Model         = "openai/gpt-image-2.6-flare"
 	ReplicateGPTImage26SunburstModel = "openai/gpt-image-2.6-sunburst"
 	NanoBanana21ImageModel           = "google/nano-banana-2.1"
+	NanoBanana3ImageModel            = "google/nano-banana-3"
 	Flux3ImageModel                  = "black-forest-labs/flux-3-image"
 	Flux31ImageModel                 = "black-forest-labs/flux-3-1-image"
 	MAIImage27Model                  = "microsoft/mai-image-2.7"
@@ -215,8 +216,14 @@ func CheckImageBackground(model, background, format string) error {
 	if background != "transparent" {
 		return nil
 	}
+	if IsNanoBanana3ImageModel(model) {
+		if format != "png" {
+			return errors.New("Nano Banana 3 transparent backgrounds require png output")
+		}
+		return nil
+	}
 	if !isGPTImageFlareOrSunburst(model) && !isMAIImageModel(model) {
-		return errors.New("-background transparent requires GPT Image 2.5/2.6 (Flare or Sunburst) or MAI-Image-2.7 (standard or Flash)")
+		return errors.New("-background transparent requires GPT Image 2.5/2.6 (Flare or Sunburst), MAI-Image-2.7 (standard or Flash) or Nano Banana 3")
 	}
 	if format != "png" && format != "webp" {
 		return errors.New("transparent backgrounds require png or webp output")

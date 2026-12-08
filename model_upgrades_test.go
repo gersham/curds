@@ -17,6 +17,8 @@ func TestReplicateNewImageContracts(t *testing.T) {
 		absent      []string
 	}{
 		{"nano21", NanoBanana21ImageModel, Request{ImageResolution: "2k", InputImages: []string{"https://example.com/ref.png"}}, map[string]any{"resolution": "2K", "output_format": "png"}, []string{"images", "input_images"}},
+		{"nano3", NanoBanana3ImageModel, Request{ImageResolution: "8k", Background: "transparent", AspectRatio: "16:9"}, map[string]any{"resolution": "8K", "output_format": "png", "transparent_background": true}, []string{"images", "input_images"}},
+		{"nano3 opaque", NanoBanana3ImageModel, Request{ImageResolution: "4k"}, map[string]any{"resolution": "4K"}, []string{"transparent_background"}},
 		{"flux3", Flux3ImageModel, Request{ImageResolution: "1.5k", InputImages: []string{"https://example.com/ref.png"}}, map[string]any{"resolution": "1.5k", "output_format": "png"}, []string{"input_images", "image_input", "width", "height"}},
 		{"flare", ReplicateGPTImage25Model, Request{Size: "2048x1152", Background: "transparent", OutputCompression: 81, User: "user-123"}, map[string]any{"aspect_ratio": "2048x1152", "background": "transparent", "output_compression": float64(81), "user_id": "user-123"}, nil},
 		{"sunburst", ReplicateGPTImage25SunburstModel, Request{AspectRatio: "16:9", Quality: "max"}, map[string]any{"aspect_ratio": "16:9", "quality": "max"}, nil},
@@ -89,6 +91,11 @@ func TestNewModelValidation(t *testing.T) {
 		want string
 	}{
 		{"nano21 refs", Request{Model: NanoBanana21ImageModel, InputImages: make([]string, 15)}, "at most 14"},
+		{"nano3 refs", Request{Model: NanoBanana3ImageModel, InputImages: make([]string, 15)}, "at most 14"},
+		{"nano3 alpha jpeg", Request{Model: NanoBanana3ImageModel, Background: "transparent", OutputFormat: "jpeg"}, "require png"},
+		{"nano3 extreme ratio", Request{Model: NanoBanana3ImageModel, AspectRatio: "8:1"}, "Nano Banana 3 aspect_ratio"},
+		{"nano21 8k", Request{Model: NanoBanana21ImageModel, ImageResolution: "8k"}, "requires -model nano-banana-3"},
+		{"nano21 alpha", Request{Model: NanoBanana21ImageModel, Background: "transparent"}, "requires GPT Image 2.5"},
 		{"flux3 refs", Request{Model: Flux3ImageModel, InputImages: make([]string, 11)}, "at most 10"},
 		{"flux3 pixels", Request{Model: Flux3ImageModel, Size: "1024x1024"}, "not -size"},
 		{"flux3 resolution", Request{Model: Flux3ImageModel, ImageResolution: "3mp"}, "-image-resolution"},
@@ -125,5 +132,13 @@ func TestImageDefaults(t *testing.T) {
 	}
 	if DefaultModel(ProviderOpenRouter) != "google/gemini-nano-banana-2.1" {
 		t.Fatalf("OpenRouter default = %q, want nano-banana-2.1", DefaultModel(ProviderOpenRouter))
+	}
+}
+
+func TestOpenRouterNanoBanana3RejectsAlpha(t *testing.T) {
+	r := Request{Provider: ProviderOpenRouter, Token: "key", Prompt: "test", Model: "google/gemini-nano-banana-3", Background: "transparent", OutputFormat: "png"}
+	r.applyDefaults()
+	if err := r.Validate(); err == nil || !strings.Contains(err.Error(), "use -provider replicate") {
+		t.Fatalf("got %v", err)
 	}
 }

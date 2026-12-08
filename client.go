@@ -1318,7 +1318,7 @@ func MaxInputImagesFor(model string) int {
 	if isMAIImageModel(model) {
 		return 5
 	}
-	if matchesReplicateModel(model, NanoBanana21ImageModel) {
+	if matchesReplicateModel(model, NanoBanana21ImageModel) || IsNanoBanana3ImageModel(model) {
 		return 14
 	}
 	if IsSeedanceModel(model) {
@@ -1429,8 +1429,31 @@ func NanoBananaImageResolution(res string) string {
 		return "2K"
 	case "4k":
 		return "4K"
+	case "8k":
+		return "8K"
 	}
 	return ""
+}
+
+// nanoBanana3AspectRatios is Nano Banana 3's enum; it has no 1:4, 1:8, 4:1
+// or 8:1.
+var nanoBanana3AspectRatios = map[string]bool{
+	"match_input_image": true, "1:1": true, "2:3": true, "3:2": true, "3:4": true,
+	"4:3": true, "4:5": true, "5:4": true, "9:16": true, "16:9": true, "21:9": true,
+}
+
+// checkNanoBananaVersion rejects options only one Nano Banana version has.
+func checkNanoBananaVersion(model, aspect, res string) error {
+	if !IsNanoBanana3ImageModel(model) {
+		if strings.EqualFold(strings.TrimSpace(res), "8k") {
+			return errors.New("8k output requires -model nano-banana-3")
+		}
+		return nil
+	}
+	if aspect != "" && !nanoBanana3AspectRatios[aspect] {
+		return fmt.Errorf("Nano Banana 3 aspect_ratio must be one of match_input_image, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9; got %q", aspect)
+	}
+	return nil
 }
 
 // validateFluxImage checks a request for FLUX.2 [pro] (Replicate). FLUX sizes
@@ -1496,7 +1519,10 @@ func (r *Request) validateNanoBananaImage() error {
 		return fmt.Errorf("Nano Banana 2 aspect_ratio must be one of match_input_image, 1:1, 1:4, 1:8, 2:3, 3:2, 3:4, 4:1, 4:3, 4:5, 5:4, 8:1, 9:16, 16:9, 21:9; got %q", r.AspectRatio)
 	}
 	if r.ImageResolution != "" && NanoBananaImageResolution(r.ImageResolution) == "" {
-		return fmt.Errorf("Nano Banana 2 -image-resolution must be 1k, 2k, or 4k; got %q", r.ImageResolution)
+		return fmt.Errorf("Nano Banana -image-resolution must be 1k, 2k, 4k, or 8k (8k on nano-banana-3); got %q", r.ImageResolution)
+	}
+	if err := checkNanoBananaVersion(r.Model, r.AspectRatio, r.ImageResolution); err != nil {
+		return err
 	}
 	if r.Seed != 0 {
 		return errors.New("Nano Banana 2 does not support -seed")
@@ -1685,7 +1711,15 @@ func IsFluxImageModel(model string) bool {
 // IsNanoBananaImageModel reports whether the resolved provider model is Google
 // Nano Banana 2.
 func IsNanoBananaImageModel(model string) bool {
-	return matchesReplicateModel(model, NanoBananaImageModel) || matchesReplicateModel(model, NanoBanana21ImageModel)
+	return matchesReplicateModel(model, NanoBananaImageModel) || matchesReplicateModel(model, NanoBanana21ImageModel) ||
+		IsNanoBanana3ImageModel(model)
+}
+
+// IsNanoBanana3ImageModel reports whether the resolved provider model is
+// Google Nano Banana 3, which adds 8K output, transparent backgrounds and
+// drops the extreme 1:4/1:8/4:1/8:1 aspect ratios.
+func IsNanoBanana3ImageModel(model string) bool {
+	return matchesReplicateModel(model, NanoBanana3ImageModel) || canonicalModel(model) == NanoBanana3ImageModel
 }
 
 // IsTopazUpscaleModel reports whether the resolved provider model is Topaz

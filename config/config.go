@@ -129,6 +129,11 @@ openrouter_name = "google/gemini-3.1-flash-image"
 replicate_name = "google/nano-banana-2.1"
 openrouter_name = "google/gemini-nano-banana-2.1"
 
+# Nano Banana 3 adds 8k output and, on Replicate, -background transparent.
+[models.nano-banana-3]
+replicate_name = "google/nano-banana-3"
+openrouter_name = "google/gemini-nano-banana-3"
+
 # FLUX.3 has its own resolution tiers and up to 10 reference images.
 [models.flux-3]
 replicate_name = "black-forest-labs/flux-3-image"
@@ -293,6 +298,7 @@ replicate_name = "topazlabs/image-upscale"
 // files working as new models land. Keep in sync with DefaultTOML.
 var builtinModels = map[string]ModelConfig{
 	"nano-banana-2.1":        {ReplicateName: "google/nano-banana-2.1", OpenRouterName: "google/gemini-nano-banana-2.1"},
+	"nano-banana-3":          {ReplicateName: "google/nano-banana-3", OpenRouterName: "google/gemini-nano-banana-3"},
 	"flux-3":                 {ReplicateName: "black-forest-labs/flux-3-image", OpenRouterName: "black-forest-labs/flux-3-image"},
 	"flux-3.1":               {OpenRouterName: "black-forest-labs/flux-3-1-image"},
 	"mai-image-2.7":          {OpenRouterName: "microsoft/mai-image-2.7"},

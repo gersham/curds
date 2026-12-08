@@ -24,6 +24,7 @@ func TestOpenRouterImages(t *testing.T) {
 		{NanoBananaImageModel, "google/gemini-3.1-flash-image"},
 		{Flux3ImageModel, "black-forest-labs/flux-3-image"},
 		{NanoBanana21ImageModel, "google/gemini-nano-banana-2.1"},
+		{NanoBanana3ImageModel, "google/gemini-nano-banana-3"},
 	} {
 		t.Run(tc.model, func(t *testing.T) {
 			var body map[string]any

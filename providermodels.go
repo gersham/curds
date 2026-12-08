@@ -59,7 +59,7 @@ var providerModels = map[string]providerModelSpec{
 		Default: DefaultReplicateModel,
 		Supported: []string{
 			"gpt-image-latest", "gpt-image-2.6", "gpt-image-2.6-sunburst", "sunburst",
-			"gpt-image-2.5", "gpt-image-2.5-sunburst", "nano-banana-2.1", "flux-3", "tts-gemini-3.1",
+			"gpt-image-2.5", "gpt-image-2.5-sunburst", "nano-banana-2.1", "nano-banana-3", "flux-3", "tts-gemini-3.1",
 			"gpt-image-2",
 			"flux-2-pro",
 			"nano-banana-2",
@@ -85,7 +85,7 @@ var providerModels = map[string]providerModelSpec{
 			DefaultReplicateModel,
 			ReplicateGPTImage26Model, ReplicateGPTImage26SunburstModel,
 			ReplicateGPTImage2Model, ReplicateGPTImage25Model, ReplicateGPTImage25SunburstModel,
-			Flux3ImageModel, NanoBanana21ImageModel,
+			Flux3ImageModel, NanoBanana21ImageModel, NanoBanana3ImageModel,
 			FluxImageModel,
 			NanoBananaImageModel,
 			Seedance25VideoModel,

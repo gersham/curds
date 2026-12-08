@@ -15,6 +15,7 @@ var openRouterModels = []struct{ model, id string }{
 	{FluxImageModel, "black-forest-labs/flux.2-pro"},
 	{NanoBananaImageModel, "google/gemini-3.1-flash-image"},
 	{NanoBanana21ImageModel, "google/gemini-nano-banana-2.1"},
+	{NanoBanana3ImageModel, "google/gemini-nano-banana-3"},
 	{Flux3ImageModel, Flux3ImageModel},
 	{Flux31ImageModel, Flux31ImageModel},
 	{MAIImage27Model, MAIImage27Model},

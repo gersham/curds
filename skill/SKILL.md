@@ -32,6 +32,8 @@ the generation prompt — do not rewrite it, expand scope, or launch extra jobs.
   `google/gemini-nano-banana-2.1`). Use `-model gpt-image-2.6` for fast iteration
   or `-model gpt-image-2.6-sunburst` (alias `sunburst`) for detailed visual work.
   `-model gpt-image-latest` always selects the newest Flare.
+  `-model nano-banana-3` adds 8k output and, on Replicate, `-background
+  transparent` for cutouts and layers.
   Use `-provider openai` for masked edits. Its default is `gpt-image-2.6-flare`.
   For older versions, select `gpt-image-2.5`, `gpt-image-2.5-sunburst`, or `gpt-image-2`.
   `-provider xai` without `-model` selects native `grok-imagine-video`. For ordinary `.mp4`

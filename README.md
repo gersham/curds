@@ -76,7 +76,7 @@ day would be `v0.20261008.1`. The `v0` prefix keeps the current Go module path
 compatible with Go's version rules.
 
 ```bash
-go install github.com/gersham/curds/cmd/curds@v0.20261204.2
+go install github.com/gersham/curds/cmd/curds@v0.20261208.0
 curds -version
 ```
 

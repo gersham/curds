@@ -102,6 +102,17 @@ func (r *Request) validateOpenRouter() error {
 			return errors.New("OpenRouter requires a fixed video duration; omit -video-duration or use 4-30 seconds (4-15 for Seedance 2.0)")
 		}
 	}
+	if IsNanoBananaImageModel(r.Model) {
+		if IsNanoBanana3ImageModel(r.Model) && r.Background == "transparent" {
+			return errors.New("OpenRouter Nano Banana 3 has no transparent background; use -provider replicate")
+		}
+		if r.ImageResolution != "" && NanoBananaImageResolution(r.ImageResolution) == "" {
+			return fmt.Errorf("Nano Banana -image-resolution must be 1k, 2k, 4k, or 8k (8k on nano-banana-3); got %q", r.ImageResolution)
+		}
+		if err := checkNanoBananaVersion(r.Model, r.AspectRatio, r.ImageResolution); err != nil {
+			return err
+		}
+	}
 	if IsTTSElevenLabsModel(r.Model) || IsElevenLabsDirectTTSModel(r.Model) {
 		if !openRouterElevenLabsVoices[strings.ToLower(r.Voice)] {
 			return errors.New("OpenRouter ElevenLabs voice must be one of its preset names (for example george, sarah, or lily); use -provider elevenlabs for account voice IDs")

@@ -314,6 +314,9 @@ func buildReplicateNanoBananaInput(req *Request) (map[string]any, error) {
 	if res := NanoBananaImageResolution(req.ImageResolution); res != "" {
 		input["resolution"] = res
 	}
+	if IsNanoBanana3ImageModel(req.Model) && req.Background == "transparent" {
+		input["transparent_background"] = true
+	}
 	if len(req.InputImages) > 0 {
 		urls, err := encodeMediaAsDataURLs(req.InputImages)
 		if err != nil {

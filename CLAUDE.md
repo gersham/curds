@@ -313,7 +313,7 @@ existed still resolve the key instead of passing it through raw.
 - `~/Desktop/curds/<ms>.<format>` — default output dir, auto-created
 - `.env` in cwd — read-only, optional
 
-## Image defaults (v0.20261204.2)
+## Image defaults (v0.20261208.0)
 
 A new config, and an empty `default_model`, uses `nano-banana-2.1`.
 Replicate's table default is `google/nano-banana-2.1`. OpenRouter's is
@@ -342,7 +342,9 @@ compression and user_id; the old GPT Image 2 wrapper keeps its narrower ratio
 contract. GPT Image 2.5 supports transparent PNG/WebP output.
 
 `nano-banana-2.1` adds the new Google image model (14 references), retaining
-`nano-banana-2`. `flux-3` adds the separate FLUX.3 contract (10 references,
+`nano-banana-2`. `nano-banana-3` (Google, 2026-12-08) adds 8K output and,
+on Replicate only, `-background transparent` (`transparent_background`); it
+drops the 1:4/1:8/4:1/8:1 ratios. `flux-3` adds the separate FLUX.3 contract (10 references,
 resolution tiers, images array). Never redirect the old versioned names.
 `tts` prefers Gemini 3.8 Flash on OpenRouter to legacy 3.1 on Replicate;
 explicit keys are `tts-gemini-3.8`, `tts-gemini-3.8-lite`, and `tts-gemini-3.1`.

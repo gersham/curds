@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20261208.2
+
+- Check GitHub for a newer curds release once a day, in the background, and
+  print the upgrade command on stderr when one exists. The answer is cached
+  under the user cache directory; `CURDS_NO_UPDATE_CHECK=1` turns it off.
+
 ## 0.20261208.1
 
 - Make `nano-banana-3` the default image model (Replicate

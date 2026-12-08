@@ -36,5 +36,5 @@ For example, releases on October 8, 2026 are `v0.20261008.0`,
 Pinned installation:
 
 ```bash
-go install github.com/gersham/curds/cmd/curds@v0.20261208.1
+go install github.com/gersham/curds/cmd/curds@v0.20261208.2
 ```

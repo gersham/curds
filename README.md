@@ -76,7 +76,7 @@ day would be `v0.20261008.1`. The `v0` prefix keeps the current Go module path
 compatible with Go's version rules.
 
 ```bash
-go install github.com/gersham/curds/cmd/curds@v0.20261208.1
+go install github.com/gersham/curds/cmd/curds@v0.20261208.2
 curds -version
 ```
 
@@ -974,6 +974,19 @@ replicate_name = "nightmareai/real-esrgan"
 ```
 
 Override the path with `$CURDS_CONFIG`.
+
+## Updates
+
+Once a day curds asks GitHub for its latest release, in the background so no
+run waits on it, and caches the answer in `curds/update-check.json` under the
+user cache directory. When the release is newer than the binary, each run
+prints a notice with the upgrade command on stderr:
+
+```
+curds 0.20261231.0 is available (you have 0.20261208.2): go install github.com/gersham/curds/cmd/curds@latest
+```
+
+Set `CURDS_NO_UPDATE_CHECK=1` to turn it off.
 
 ## Logging
 

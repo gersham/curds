@@ -40,7 +40,7 @@ var newClient = curds.New
 
 // version is Go-compatible CalVer: 0.YYYYMMDD.N (UTC release date and
 // zero-based same-day release number). Keep the v0 prefix for this module path.
-const version = "0.20261208.1"
+const version = "0.20261208.2"
 
 // imageList accepts both repeated flags and comma-separated values.
 type imageList []string
@@ -121,8 +121,16 @@ type cliOptions struct {
 func main() {
 	logger := newLogger(os.Stderr)
 	start := time.Now()
+	updated := checkForUpdate(logger, start)
 
-	if err := realMain(logger, start); err != nil {
+	err := realMain(logger, start)
+	// A daily update lookup still running gets up to 2 s more, so short runs
+	// (-h, -version, a usage error) can record it too.
+	select {
+	case <-updated:
+	case <-time.After(2 * time.Second):
+	}
+	if err != nil {
 		logger.error("curds.failed", "err", err.Error(), "duration_ms", time.Since(start).Milliseconds())
 		fmt.Fprintln(os.Stderr, "error:", err)
 		// Usage problems exit 2, per the EXIT CODES section of the help.
@@ -1893,11 +1901,15 @@ ENVIRONMENT
   XAI_API_KEY                    fallback xAI token
   ELEVENLABS_API_KEY             fallback ElevenLabs key (direct TTS/music)
   XDG_CONFIG_HOME                respected for default config path
+  CURDS_NO_UPDATE_CHECK          set to 1 to skip the daily update check
 
 VERSIONING
   Releases use Go-compatible CalVer: v0.YYYYMMDD.N.
   YYYYMMDD is the UTC release date; N starts at 0 and increments for another
   release on the same date. Run curds -version to print the current version.
+  Once a day curds looks up the latest GitHub release in the background and,
+  when it is newer, prints the upgrade command on stderr:
+    go install github.com/gersham/curds/cmd/curds@latest
 `
 }
 

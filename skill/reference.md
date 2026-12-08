@@ -1,6 +1,6 @@
 # Curds CLI — full parameter reference
 
-This reference covers curds `0.20261208.1`. For other versions, check the
+This reference covers curds `0.20261208.2`. For other versions, check the
 installed `curds --help` output.
 
 Release tags use `v0.YYYYMMDD.N` (UTC date, then same-day revision starting

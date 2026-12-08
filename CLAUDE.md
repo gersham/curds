@@ -38,6 +38,7 @@ Module path: `github.com/gersham/curds`.
 ├── cmd/curds/main.go      package main — CLI flag parsing, TUI dispatch, output
 ├── cmd/curds/run.go       package main — the `curds run` subcommand
 ├── cmd/curds/voices.go    package main — the `curds voices` subcommand
+├── cmd/curds/update.go    package main — daily GitHub release check (main only, never realMain)
 ├── client.go              package curds — Client, Request, Result, types
 ├── openai.go              package curds — OpenAI Image API provider
 ├── replicate.go           package curds — Replicate API provider (incl. the
@@ -313,7 +314,7 @@ existed still resolve the key instead of passing it through raw.
 - `~/Desktop/curds/<ms>.<format>` — default output dir, auto-created
 - `.env` in cwd — read-only, optional
 
-## Image defaults (v0.20261208.1)
+## Image defaults (v0.20261208.2)
 
 A new config, and an empty `default_model`, uses `nano-banana-3`.
 Replicate's table default is `google/nano-banana-3`. OpenRouter's is

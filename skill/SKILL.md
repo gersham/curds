@@ -28,8 +28,8 @@ the generation prompt — do not rewrite it, expand scope, or launch extra jobs.
   `tts-elevenlabs`, prefer direct v4, then OpenRouter v4, then Replicate v3.
   `tts` prefers Gemini 3.8 on OpenRouter, then 3.1 on Replicate. An explicit
   provider (or config `provider`) pins the route. The default image model is
-  `nano-banana-2.1` (Replicate `google/nano-banana-2.1`, then OpenRouter
-  `google/gemini-nano-banana-2.1`). Use `-model gpt-image-2.6` for fast iteration
+  `nano-banana-3` (Replicate `google/nano-banana-3`, then OpenRouter
+  `google/gemini-nano-banana-3`). Use `-model gpt-image-2.6` for fast iteration
   or `-model gpt-image-2.6-sunburst` (alias `sunburst`) for detailed visual work.
   `-model gpt-image-latest` always selects the newest Flare.
   `-model nano-banana-3` adds 8k output and, on Replicate, `-background
@@ -92,7 +92,7 @@ the generation prompt — do not rewrite it, expand scope, or launch extra jobs.
 ## Commands
 
 ```bash
-# Image (default model nano-banana-2.1; PNG or JPEG, optional -image-resolution 1k/2k/4k)
+# Image (default model nano-banana-3; PNG or JPEG, optional -image-resolution 1k/2k/4k/8k)
 curds -no-tui -aspect-ratio 16:9 -prompt "$PROMPT" -output "$OUT"
 
 # GPT Image 2.6 Flare

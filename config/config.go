@@ -28,7 +28,7 @@ const DefaultTOML = `# Curds image/video-generation config.
 provider = ""
 
 # Default model key (looked up in [models.<key>] below).
-default_model = "nano-banana-2.1"
+default_model = "nano-banana-3"
 
 # Video model key used when output is mp4 and -model is omitted. Seedance 2.5
 # leads on reference handling (30 images, 10 videos, 10 audios), multi-scene
@@ -123,13 +123,13 @@ openrouter_name = "black-forest-labs/flux.2-pro"
 replicate_name = "google/nano-banana-2"
 openrouter_name = "google/gemini-3.1-flash-image"
 
-# Nano Banana 2.1 is the default image model. The older
-# nano-banana-2 key remains pinned to that version.
+# Nano Banana 2.1 stays selectable. The older nano-banana-2 key remains
+# pinned to that version.
 [models.nano-banana-2.1]
 replicate_name = "google/nano-banana-2.1"
 openrouter_name = "google/gemini-nano-banana-2.1"
 
-# Nano Banana 3 adds 8k output and, on Replicate, -background transparent.
+# Nano Banana 3 is the default image model. It adds 8k output and, on Replicate, -background transparent.
 [models.nano-banana-3]
 replicate_name = "google/nano-banana-3"
 openrouter_name = "google/gemini-nano-banana-3"
@@ -434,7 +434,7 @@ func isShippedGPTImageBinding(b ModelConfig) bool {
 // rest of the program can rely on them.
 func (c *Config) applyZeroDefaults() {
 	if c.DefaultModel == "" {
-		c.DefaultModel = "nano-banana-2.1"
+		c.DefaultModel = "nano-banana-3"
 	}
 	if c.DefaultVideoModel == "" {
 		c.DefaultVideoModel = "seedance-2.5"

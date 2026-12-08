@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.20261208.1
+
+- Make `nano-banana-3` the default image model (Replicate
+  `google/nano-banana-3`, then OpenRouter `google/gemini-nano-banana-3`).
+  Existing configs keep their `default_model`; `nano-banana-2.1` stays
+  selectable.
+
 ## 0.20261208.0
 
 - Add `nano-banana-3` (Google Nano Banana 3) on Replicate

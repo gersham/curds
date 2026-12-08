@@ -32,9 +32,9 @@ func (p routingProbe) Generate(_ context.Context, r *curds.Request) (*curds.Resu
 
 func TestOpenRouterCLISelection(t *testing.T) {
 	for _, tc := range []struct{ name, model, tokens, provider, wantProvider, wantModel string }{
-		{"default image", "", `openrouter="router"`, "", "openrouter", "google/gemini-nano-banana-2.1"},
-		{"openai key does not replace nano banana", "", `openrouter="router"` + "\n" + `openai="openai"`, "", "openrouter", "google/gemini-nano-banana-2.1"},
-		{"replicate preferred for nano banana", "", `openrouter="router"` + "\n" + `replicate="replicate"`, "", "replicate", "google/nano-banana-2.1"},
+		{"default image", "", `openrouter="router"`, "", "openrouter", "google/gemini-nano-banana-3"},
+		{"openai key does not replace nano banana", "", `openrouter="router"` + "\n" + `openai="openai"`, "", "openrouter", "google/gemini-nano-banana-3"},
+		{"replicate preferred for nano banana", "", `openrouter="router"` + "\n" + `replicate="replicate"`, "", "replicate", "google/nano-banana-3"},
 		{"openai only falls back to flare", "", `openai="openai"`, "", "openai", "gpt-image-2.6-flare"},
 		{"explicit openai default", "", `openai="openai"`, "openai", "openai", "gpt-image-2.6-flare"},
 		{"2.6 flare on router", "gpt-image-2.6", `openrouter="router"`, "", "openrouter", "openai/gpt-image-2.6-flare"},

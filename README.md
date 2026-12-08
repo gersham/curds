@@ -76,7 +76,7 @@ day would be `v0.20261008.1`. The `v0` prefix keeps the current Go module path
 compatible with Go's version rules.
 
 ```bash
-go install github.com/gersham/curds/cmd/curds@v0.20261208.0
+go install github.com/gersham/curds/cmd/curds@v0.20261208.1
 curds -version
 ```
 
@@ -243,7 +243,8 @@ curds -provider openai -input-image lounge.png -mask mask.png \
 
 ## Image models
 
-Nano Banana 2.1 is the default (`nano-banana-2.1`). It routes to Replicate,
+Nano Banana 3 is the default (`nano-banana-3`; 1k-8k, transparent
+backgrounds on Replicate). `nano-banana-2.1` stays selectable. It routes to Replicate,
 then OpenRouter. `-model gpt-image-2.6` selects Flare for fast iteration.
 `-provider openai` defaults to this model. For detailed visual work, use
 `-model gpt-image-2.6-sunburst` or its alias `-model sunburst`.
@@ -893,7 +894,7 @@ becomes `1920×1088`, for example).
 
 ```toml
 provider = ""                   # auto; ElevenLabs speech prefers available v4
-default_model = "nano-banana-2.1"   # Replicate google/nano-banana-2.1; OpenRouter google/gemini-nano-banana-2.1
+default_model = "nano-banana-3"   # Replicate google/nano-banana-3; OpenRouter google/gemini-nano-banana-3
 default_video_model = "seedance-2.5"            # model used for MP4 output
 
 [output]

@@ -1,6 +1,6 @@
 # Curds CLI — full parameter reference
 
-This reference covers curds `0.20261208.0`. For other versions, check the
+This reference covers curds `0.20261208.1`. For other versions, check the
 installed `curds --help` output.
 
 Release tags use `v0.YYYYMMDD.N` (UTC date, then same-day revision starting
@@ -100,9 +100,10 @@ first/last-frame image-to-video, or reference-guided.
 
 ## Image models
 
-`nano-banana-2.1` is the default image model (Replicate
-`google/nano-banana-2.1`, OpenRouter `google/gemini-nano-banana-2.1`;
-1k/2k/4k, PNG or JPEG, up to 14 `-input-image` references). `nano-banana-2`
+`nano-banana-3` is the default image model (Replicate `google/nano-banana-3`,
+OpenRouter `google/gemini-nano-banana-3`; 1k/2k/4k/8k, PNG or JPEG, up to 14
+`-input-image` references, `-background transparent` on Replicate; no 1:4,
+1:8, 4:1 or 8:1). `nano-banana-2.1` stays selectable. `nano-banana-2`
 stays pinned to 2. `-model gpt-image-2.6` selects Flare for fast iteration
 (OpenAI id `gpt-image-2.6-flare`). It is the OpenAI provider default.
 `-model gpt-image-2.6-sunburst` (alias `sunburst`) selects Sunburst for detailed
@@ -459,7 +460,7 @@ WAV output uses ffmpeg, or keeps an `.mp3` extension if ffmpeg is absent.
 
 ## New explicit models (0.8.0)
 
-- `nano-banana-2.1`: the default image model. Replicate `google/nano-banana-2.1`,
+- `nano-banana-2.1`: the default image model until 0.20261208.1. Replicate `google/nano-banana-2.1`,
   OpenRouter `google/gemini-nano-banana-2.1`; 14 `-input-image` references,
   1k/2k/4k, PNG/JPEG. `nano-banana-2` stays pinned to 2.
 - `flux-3`: `black-forest-labs/flux-3-image` on both providers; 10 references,

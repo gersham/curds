@@ -40,7 +40,7 @@ var newClient = curds.New
 
 // version is Go-compatible CalVer: 0.YYYYMMDD.N (UTC release date and
 // zero-based same-day release number). Keep the v0 prefix for this module path.
-const version = "0.20261208.0"
+const version = "0.20261208.1"
 
 // imageList accepts both repeated flags and comma-separated values.
 type imageList []string
@@ -1026,8 +1026,8 @@ SYNOPSIS
   curds voices [-search TEXT] [-accent A] [-gender G]        (find ElevenLabs voices)
 
 DESCRIPTION
-  Generates images using nano-banana-2.1 (default; GPT Image 2.6, 2.5, 2,
-  FLUX.2 [pro], FLUX 3/3.1, MAI-Image-2.7/Flash, and Nano Banana 2 are
+  Generates images using nano-banana-3 (default; GPT Image 2.6, 2.5, 2,
+  FLUX.2 [pro], FLUX 3/3.1, MAI-Image-2.7/Flash, and Nano Banana 2/2.1 are
   also available), videos with Seedance 2.5 on Replicate
   (default for mp4; Seedance 2.0 for 1080p, Kling 3.0, MiniMax H3, Grok
   Imagine Video also selectable), music and sound effects with ElevenLabs
@@ -1067,7 +1067,7 @@ PROVIDERS
              Endpoints: POST /api/v1/images (including reference edits)
                         POST /api/v1/videos + job polling/content
                         POST /api/v1/audio/speech
-             Default image: google/gemini-nano-banana-2.1
+             Default image: google/gemini-nano-banana-3
              OpenRouter-only images: flux-3.1, mai-image-2.7, mai-image-2.7-flash.
              Gemini 3.8: -model tts-gemini-3.8 / tts-gemini-3.8-lite
              Mapped models: GPT Image 2.6/2.5/2, FLUX.2/3, Nano Banana 2/2.1,
@@ -1082,7 +1082,7 @@ PROVIDERS
 
   replicate  Replicate hosted
              Endpoint:  POST /v1/models/<owner>/<name>/predictions
-            Default image model: google/nano-banana-2.1
+            Default image model: google/nano-banana-3
             Default video model: bytedance/seedance-2.5
             Also available: -model gpt-image-2.6, sunburst, gpt-image-2.5,
                             gpt-image-2.5-sunburst, gpt-image-2, flux-2-pro, flux-3,
@@ -1172,12 +1172,11 @@ CAPABILITIES BY CONFIGURED KEYS
   Provider-specific model, resolution, reference and voice limits apply.
 
 MODELS
-  nano-banana-2.1          default image model. Current Google image and
-                           editing model; 14 references, 1k/2k/4k, PNG or JPEG.
+  nano-banana-2.1          Google image and editing model; 14 references, 1k/2k/4k, PNG or JPEG.
                            Replicate id google/nano-banana-2.1, OpenRouter id
                            google/gemini-nano-banana-2.1. nano-banana-2 stays
                            available explicitly.
-  nano-banana-3            Google Nano Banana 3: 14 references, 1k/2k/4k/8k,
+  nano-banana-3            default image model. Google Nano Banana 3: 14 references, 1k/2k/4k/8k,
                            PNG or JPEG; -background transparent on Replicate.
                            No 1:4, 1:8, 4:1 or 8:1. Replicate id
                            google/nano-banana-3, OpenRouter id

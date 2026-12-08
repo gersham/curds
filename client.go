@@ -2,7 +2,7 @@
 //
 // Supported providers:
 //   - openai     (direct OpenAI Image API; its own default is gpt-image-2.6-flare)
-//   - replicate  (Replicate-hosted models; default google/nano-banana-2.1)
+//   - replicate  (Replicate-hosted models; default google/nano-banana-3)
 //   - xai        (native xAI video API; model grok-imagine-video)
 //   - elevenlabs (direct ElevenLabs API; text to speech and music)
 //
@@ -31,7 +31,7 @@ const (
 	ProviderXai        = "xai"
 	ProviderElevenLabs = "elevenlabs"
 
-	DefaultReplicateModel = NanoBanana21ImageModel
+	DefaultReplicateModel = NanoBanana3ImageModel
 	DefaultOpenAIModel    = GPTImage26Model
 
 	// GPTImage26Model is GPT Image 2.6 Flare, the OpenAI provider default.

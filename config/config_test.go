@@ -20,7 +20,7 @@ func TestLoadOrCreateAtCreatesDefault(t *testing.T) {
 	if !created {
 		t.Fatal("expected created=true on first run")
 	}
-	if cfg.DefaultModel != "nano-banana-2.1" {
+	if cfg.DefaultModel != "nano-banana-3" {
 		t.Errorf("DefaultModel: %q", cfg.DefaultModel)
 	}
 	if cfg.DefaultVideoModel != "seedance-2.5" {

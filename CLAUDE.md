@@ -6,7 +6,7 @@ project-local context. Keep it short and load-bearing.
 ## What this repo is
 
 A Go CLI + library for generating images. The default image model is
-Nano Banana 2.1 (`nano-banana-2.1`). OpenAI defaults to GPT Image 2.6 Flare
+Nano Banana 3 (`nano-banana-3`). OpenAI defaults to GPT Image 2.6 Flare
 (`-model gpt-image-2.6`). The `sunburst` alias selects `gpt-image-2.6-sunburst`,
 and `gpt-image-latest` selects the newest Flare (`gpt-image-2.6-flare`).
 Both work on OpenAI, Replicate, and OpenRouter. The versioned 2.5 keys
@@ -313,11 +313,11 @@ existed still resolve the key instead of passing it through raw.
 - `~/Desktop/curds/<ms>.<format>` — default output dir, auto-created
 - `.env` in cwd — read-only, optional
 
-## Image defaults (v0.20261208.0)
+## Image defaults (v0.20261208.1)
 
-A new config, and an empty `default_model`, uses `nano-banana-2.1`.
-Replicate's table default is `google/nano-banana-2.1`. OpenRouter's is
-`google/gemini-nano-banana-2.1`. OpenAI's table default is
+A new config, and an empty `default_model`, uses `nano-banana-3`.
+Replicate's table default is `google/nano-banana-3`. OpenRouter's is
+`google/gemini-nano-banana-3`. OpenAI's table default is
 `gpt-image-2.6-flare`. Existing configs keep their `default_model`.
 The tracking aliases `sunburst` and `gpt-image-latest` move to the newest
 model in memory when their config binding equals any shipped versioned GPT

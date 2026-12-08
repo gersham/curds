@@ -127,11 +127,11 @@ func TestImageDefaults(t *testing.T) {
 	if DefaultOpenAIModel != GPTImage26Model {
 		t.Fatalf("OpenAI default = %q, want GPT Image 2.6 Flare", DefaultOpenAIModel)
 	}
-	if DefaultReplicateModel != NanoBanana21ImageModel {
-		t.Fatalf("Replicate default = %q, want nano-banana-2.1", DefaultReplicateModel)
+	if DefaultReplicateModel != NanoBanana3ImageModel {
+		t.Fatalf("Replicate default = %q, want nano-banana-3", DefaultReplicateModel)
 	}
-	if DefaultModel(ProviderOpenRouter) != "google/gemini-nano-banana-2.1" {
-		t.Fatalf("OpenRouter default = %q, want nano-banana-2.1", DefaultModel(ProviderOpenRouter))
+	if DefaultModel(ProviderOpenRouter) != "google/gemini-nano-banana-3" {
+		t.Fatalf("OpenRouter default = %q, want nano-banana-3", DefaultModel(ProviderOpenRouter))
 	}
 }
 
